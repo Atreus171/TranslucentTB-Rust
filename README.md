@@ -4,6 +4,17 @@ Controlador **Rust/Win32 nativo**, portátil, para Windows 11 x64.
 Usa o **ExplorerTAP 2026.4 original** para modificar os pincéis XAML da barra.
 Não é um porte integral do TranslucentTB nem uma versão oficial dele.
 
+## Objetivo do projeto
+
+Este é um projeto **nativo, enxuto e orientado a desempenho**, criado com foco
+em iniciar o mais rápido possível, consumir o mínimo de CPU e memória em
+repouso e responder imediatamente às mudanças do Windows. O controlador evita
+WebView, varreduras contínuas e workers permanentes: usa eventos Win32,
+notificações de energia e reconexão sob demanda.
+
+O objetivo é obter a melhor combinação prática de velocidade, estabilidade e
+baixo consumo, validada por medições reais em cada versão do Windows.
+
 ## Executar
 
 Abra `dist/Translucent TB Rust.exe` e mantenha `ExplorerTAP.dll` na mesma pasta.
