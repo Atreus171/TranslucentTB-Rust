@@ -1,0 +1,47 @@
+{
+  "language": "auto",
+  "desktop": {
+    "accent": "clear",
+    "color": "#00000000",
+    "show_line": false,
+    "blur_radius": 60.0
+  },
+  "visible_window": null,
+  "maximized_window": {
+    "accent": "acrylic",
+    "color": "#20202099",
+    "show_line": false,
+    "blur_radius": 60.0
+  },
+  "start_opened": null,
+  "search_opened": null,
+  "task_view_opened": null,
+  "on_battery": null,
+  "battery_saver": null,
+  "process_rules": [
+    {
+      "process_name": "notepad.exe",
+      "window_class": null,
+      "window_title": null,
+      "appearance": {
+        "accent": "clear",
+        "color": "#2040FF40",
+        "show_line": false,
+        "blur_radius": 60.0
+      },
+      "inactive": {
+        "accent": "blur",
+        "color": "#2040FF20",
+        "show_line": false,
+        "blur_radius": 60.0
+      }
+    }
+  ],
+  "ignored_windows": [
+    {
+      "process_name": "",
+      "window_class": "ExampleHelperWindow",
+      "window_title": null
+    }
+  ]
+}

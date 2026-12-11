@@ -1,0 +1,9 @@
+target/
+settings-ui/bin/
+settings-ui/obj/
+dist/
+dist-*/
+*.zip
+*.pdb
+*.exe
+*.log

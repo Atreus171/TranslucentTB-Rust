@@ -1,0 +1,101 @@
+# Translucent Rust 0.2.1
+
+Controlador **Rust/Win32 nativo**, portátil, para Windows 11 x64.
+Usa o **ExplorerTAP 2026.4 original** para modificar os pincéis XAML da barra.
+Não é um porte integral do TranslucentTB nem uma versão oficial dele.
+
+## Executar
+
+Abra `dist/Translucent TB Rust.exe` e mantenha `ExplorerTAP.dll` na mesma pasta.
+Feche versões antigas e o TranslucentTB original antes de abrir.
+Não requer administrador. A primeira conexão pode levar até 35 segundos.
+
+O menu fica no ícone TB/R laranja, derivado diretamente do PNG em alta
+resolução fornecido pelo usuário. O ícone está embutido no EXE em nove tamanhos.
+
+## Recursos
+
+- Aparências Normal, Opaca, Transparente, Blur e Acrílico.
+- Configuração independente de cor, opacidade, blur e borda por estado.
+- **Na bateria**: estado independente, acima de Economia de bateria; ativa
+  ao usar a bateria sem carregador e restaura a aparência ao conectar.
+- O menu e o editor seguem o tema claro/escuro do **sistema Windows**,
+  sem alterar o tema do Windows. Alto contraste é respeitado.
+- Editor RGBA nativo com **prévia ao vivo**; Cancelar desfaz a prévia.
+- Janelas visíveis/maximizadas e regras por monitor.
+- Regras por processo, classe, título e variação `inactive`.
+- Filtros de janelas ignoradas.
+- Iniciar aberto e economia de bateria/energia.
+- Pesquisa e Visão de Tarefas **experimentais**.
+- Português, inglês e espanhol, detecção do idioma da interface do Windows,
+  fallback para inglês e troca manual sem reiniciar.
+- Inicialização opcional com o Windows via tarefa `ONLOGON` (prioridade antes
+  da lista HKCU\Run), instância única e restauração ao sair.
+- Gravação atômica das preferências e recarga automática após salvar no editor.
+- Tela **Sobre e créditos** ao TranslucentTB; fontes e GPLv3 incluídos.
+
+Veja **FEATURES.md** para uma comparação completa, incluindo as lacunas.
+Compatibilidade com toda build do Windows ou com modificadores de taskbar
+não é garantida.
+
+## Otimizações
+
+Sem Tao, tray-icon, WebView ou worker próprio em repouso.
+Os eventos do Windows substituem as varreduras a cada 800 ms. Um watchdog de
+10 segundos mantém a recuperação sem atualizar o efeito continuamente.
+O modo estático não enumera janelas de aplicativos nem consulta executáveis.
+Veja **PERFORMANCE.md** para medições e limites da comparação.
+
+## Configuração
+
+`%LOCALAPPDATA%\TranslucentRust\settings.json`
+
+Use **Configuração e regras…**. O arquivo é recarregado automaticamente;
+**Recarregar configuração** também está disponível. Arquivos inválidos não
+substituem a configuração ativa.
+
+- `language`: `auto`, `pt`, `en`, `es`.
+- Estados: `desktop`, `visible_window`, `maximized_window`, `start_opened`,
+  `search_opened`, `task_view_opened`, `on_battery`, `battery_saver`.
+- `null` desativa um estado opcional.
+- Cores: `#RGB`, `#RGBA`, `#RRGGBB` ou `#RRGGBBAA`.
+- Alpha `00` é transparente; `FF` é opaco.
+- `blur_radius`: 0 a 750.
+- `process_rules`: regras por `process_name`, `window_class`, `window_title`,
+  `appearance` e opcionalmente `inactive`.
+- `ignored_windows`: filtros com processo, classe e/ou título.
+- Processo não diferencia maiúsculas; classe é exata; título usa substring
+  literal, não expressão regular.
+
+`settings.example.json` mostra um exemplo. Preferências antigas continuam
+válidas; novos campos usam valores padrão.
+
+## Diagnóstico e CLI
+
+O menu **Abrir diagnóstico** mostra
+`%LOCALAPPDATA%\TranslucentRust\diagnostics.log`.
+
+```powershell
+.\Translucent TB Rust.exe --self-check
+.\Translucent TB Rust.exe --shutdown
+.\Translucent TB Rust.exe --preview blur --language es --exit-after-ms 30000
+```
+
+`--self-check` verifica DLL/COM/ícone sem injetar no Explorer.
+`--preview clear|blur|opaque` e `--language auto|pt|en|es` criam uma sessão
+temporária que não salva preferências; `opaque` usa magenta para diagnóstico.
+`--shutdown` solicita encerramento normal da nova versão.
+
+## Compilar
+
+Requer Rust x86_64-pc-windows-msvc, MSVC Build Tools e Windows SDK:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+O script gera ICO a partir de `assets/logo-original.png`, executa testes,
+compila, valida o SHA256 do pacote oficial e empacota fontes/licenças.
+Saída: `dist/` e `TranslucentRust-Windows11-x64.zip`.
+
+**GPLv3**. Consulte CREDITS.md, THIRD_PARTY.md e LICENSE.md.
