@@ -9,7 +9,6 @@ try {
     $env:CARGO_TARGET_DIR = $TargetDirectory
     $target = if ($Architecture -eq 'arm64') { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
     $releaseDirectory = Join-Path $TargetDirectory (Join-Path $target 'release')
-    if ($Architecture -eq 'x64') { $releaseDirectory = Join-Path $TargetDirectory 'release' }
     $asset = "TranslucentTB-portable-$Architecture.zip"
     $expected = if ($Architecture -eq 'arm64') {
         '1D35F909FAD8D6619E0A42A78E221F92F84E98299AD4C0840293EF0343B12F22'
