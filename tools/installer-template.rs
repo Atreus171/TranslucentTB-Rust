@@ -102,7 +102,10 @@ fn main() -> Result<(), String> {
             "/f",
         ])
         .status();
-    let _ = Command::new(&exe).spawn();
+    // The installer is elevated for Program Files. Launch the application
+    // through the existing Explorer process so it keeps normal user
+    // integrity; ExplorerTAP must match explorer.exe's integrity level.
+    let _ = Command::new("explorer.exe").arg(&exe).spawn();
     let _ = fs::remove_dir_all(temp);
     Ok(())
 }

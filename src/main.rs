@@ -63,7 +63,7 @@ impl Drop for Instance {
 struct App {
     // Release shell COM interfaces before Backend balances CoInitializeEx.
     shell: shell_state::ShellState,
-    backend: backend::Backend,
+    backend: Option<backend::Backend>,
     native: runtime::Runtime,
     menu: menu::Menu,
     config: Config,
@@ -118,12 +118,16 @@ impl App {
                 if let Some(a) = self.config.appearance(state).cloned() {
                     let result = color_dialog::choose(
                         self.native.hwnd,
-                        &mut self.backend,
+                        self.backend
+                            .as_mut()
+                            .ok_or("XAML backend ainda está inicializando")?,
                         &a,
                         self.language,
                     );
                     // Always restore the effective state, even after Cancel.
-                    self.backend.invalidate();
+                    if let Some(backend) = self.backend.as_mut() {
+                        backend.invalidate();
+                    }
                     runtime::request(runtime::STATE);
                     if let Some(color) = result? {
                         if let Some(a) = self.config.appearance_mut(state) {
@@ -181,7 +185,9 @@ impl App {
                 self.settings_stamp = config::stamp();
                 self.rebuild_menu()?;
                 changed = false;
-                self.backend.invalidate();
+                if let Some(backend) = self.backend.as_mut() {
+                    backend.invalidate();
+                }
                 runtime::request(runtime::TOPOLOGY | runtime::STATE);
             }
             Action::About => {
@@ -198,7 +204,9 @@ impl App {
                 self.settings_stamp = config::stamp();
             }
             self.rebuild_menu()?;
-            self.backend.invalidate();
+            if let Some(backend) = self.backend.as_mut() {
+                backend.invalidate();
+            }
             runtime::request(runtime::TOPOLOGY | runtime::STATE);
         }
         Ok(true)
@@ -216,7 +224,9 @@ impl App {
                         if let Err(e) = self.rebuild_menu() {
                             log(&e);
                         }
-                        self.backend.invalidate();
+                        if let Some(backend) = self.backend.as_mut() {
+                            backend.invalidate();
+                        }
                         flags |= runtime::STATE | runtime::TOPOLOGY;
                     }
                     Err(e) => {
@@ -235,7 +245,9 @@ impl App {
         }
         self.refreshes += 1;
         if flags & runtime::RESYNC != 0 {
-            self.backend.invalidate();
+            if let Some(backend) = self.backend.as_mut() {
+                backend.invalidate();
+            }
         }
         runtime::dynamic(
             self.config.needs_windows()
@@ -251,7 +263,9 @@ impl App {
             runtime::set_bars(&self.bars);
             let surfaces = windows::surfaces(&self.bars);
             if surfaces != self.surfaces {
-                self.backend.invalidate();
+                if let Some(backend) = self.backend.as_mut() {
+                    backend.invalidate();
+                }
                 self.shell = shell_state::ShellState::default();
                 log(&format!("Taskbar topology: {surfaces:?}"));
                 self.surfaces = surfaces;
@@ -269,13 +283,30 @@ impl App {
         }
         let shell = self.shell.status(&self.config);
         let appearances = windows::appearances(&self.config, &self.bars, shell);
-        match self.backend.apply(&self.bars, &appearances) {
+        if self.backend.is_none() {
+            match backend::Backend::load() {
+                Ok(backend) => {
+                    self.backend = Some(backend);
+                    log("XAML backend initialized");
+                }
+                Err(error) => {
+                    if self.last_error != error {
+                        log(&error);
+                        self.last_error = error;
+                    }
+                    self.native.retry_in(1_000);
+                    return;
+                }
+            }
+        }
+        let backend = self.backend.as_mut().expect("backend initialized");
+        match backend.apply(&self.bars, &appearances) {
             Ok(()) => {
                 if !self.last_error.is_empty() {
                     log("XAML connection recovered");
                 }
                 self.last_error.clear();
-                if let Some(ms) = self.backend.next_retry_ms() {
+                if let Some(ms) = backend.next_retry_ms() {
                     self.native.retry_in(ms);
                 }
             }
@@ -292,7 +323,7 @@ impl App {
                         true,
                     );
                 }
-                self.native.retry_in(15_000);
+                self.native.retry_in(1_000);
             }
         }
     }
@@ -394,7 +425,6 @@ fn run() -> Result<(), String> {
         }
         config.process_rules.clear();
     }
-    let backend = backend::Backend::load()?;
     let native = runtime::Runtime::new()?;
     let startup = system::startup_enabled();
     // Upgrade existing HKCU\Run installations transparently to the earlier
@@ -410,7 +440,7 @@ fn run() -> Result<(), String> {
     let language = config.language.resolved();
     let mut app = App {
         shell: shell_state::ShellState::default(),
-        backend,
+        backend: None,
         native,
         menu,
         config,
@@ -425,7 +455,7 @@ fn run() -> Result<(), String> {
         settings_stamp: config::stamp(),
         config_error: String::new(),
     };
-    log("Starting Translucent Rust 0.2.5 — native Win32 / event-driven / official ExplorerTAP 2026.4");
+    log("Starting Translucent Rust 0.2.6 — native Win32 / event-driven / official ExplorerTAP 2026.4");
     let result = loop {
         let mut quit = false;
         while let Some(id) = runtime::take_command() {
@@ -457,7 +487,9 @@ fn run() -> Result<(), String> {
             Err(e) => break Err(e),
         }
     };
-    app.backend.restore();
+    if let Some(backend) = app.backend.as_mut() {
+        backend.restore();
+    }
     result
 }
 fn main() {
