@@ -62,6 +62,14 @@ fn main() -> Result<(), String> {
         quote(&archive), quote(&extracted)
     );
     run_powershell(&command)?;
+    // An upgrade must release the old executable and ExplorerTAP handles
+    // before replacing files in Program Files. The process name is specific
+    // to this application, so this also closes copies installed in an older
+    // location.
+    run_powershell(
+        "Get-Process -Name 'Translucent TB Rust' -ErrorAction SilentlyContinue | \
+         Stop-Process -Force; Start-Sleep -Milliseconds 500",
+    )?;
     copy_tree(&extracted, &install)?;
     let exe = install.join("Translucent TB Rust.exe");
     let shortcut = PathBuf::from(env::var_os("APPDATA").ok_or("APPDATA não encontrado")?)
