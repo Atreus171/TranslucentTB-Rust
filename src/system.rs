@@ -119,14 +119,23 @@ pub fn update() -> Result<UpdateResult, String> {
     }
     let current = std::env::current_exe().map_err(|e| e.to_string())?;
     let install = current.parent().ok_or("Application directory not found")?;
+    let needs_admin = std::env::var_os("ProgramFiles")
+        .map(|program_files| install.starts_with(std::path::PathBuf::from(program_files)))
+        .unwrap_or(false);
     let new_exe = extract.join("Translucent TB Rust.exe");
     if !new_exe.is_file() {
         return Err("Update package does not contain the application".into());
     }
     let script = root.join("install-update.cmd");
     let pid = std::process::id();
+    let elevation = if needs_admin {
+        "if /I not \"%~1\"==\"elevated\" (powershell.exe -NoProfile -Command \"Start-Process -FilePath '%ComSpec%' -ArgumentList '/d /c \"\"%~f0\"\" elevated' -Verb RunAs\" & exit /b)\r\n"
+    } else {
+        ""
+    };
     let script_text = format!(
         "@echo off\r\n\
+         {elevation}\
          timeout /t 2 /nobreak >nul\r\n\
          :wait\r\n\
          tasklist /FI \"PID eq {pid}\" | find \"{pid}\" >nul\r\n\

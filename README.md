@@ -23,7 +23,8 @@ baixo consumo, validada por medições reais em cada versão do Windows.
 
 Versão portátil: extraia `TranslucentRust-Windows10-11-x64.zip` e abra
 `Translucent TB Rust.exe`, mantendo `ExplorerTAP.dll` na mesma pasta.
-Para instalação tradicional, execute `Translucent TB Rust Setup.exe`.
+Para instalação tradicional, execute `Translucent TB Rust Setup.exe`; ele
+solicita UAC e instala em `C:\Program Files\Translucent TB Rust`.
 Feche versões antigas e o TranslucentTB original antes de abrir.
 Não requer administrador. A primeira conexão pode levar até 35 segundos.
 

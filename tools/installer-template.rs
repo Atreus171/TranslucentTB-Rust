@@ -21,6 +21,18 @@ fn run_powershell(command: &str) -> Result<(), String> {
         Err(format!("PowerShell terminou com {result}"))
     }
 }
+fn relaunch_as_admin() -> Result<bool, String> {
+    if env::args().any(|arg| arg == "--elevated") {
+        return Ok(false);
+    }
+    let exe = env::current_exe().map_err(|e| e.to_string())?;
+    let command = format!(
+        "Start-Process -FilePath '{}' -ArgumentList '--elevated' -Verb RunAs",
+        quote(&exe)
+    );
+    run_powershell(&command)?;
+    Ok(true)
+}
 fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
     fs::create_dir_all(destination).map_err(|e| e.to_string())?;
     for entry in fs::read_dir(source).map_err(|e| e.to_string())? {
@@ -35,8 +47,11 @@ fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
     Ok(())
 }
 fn main() -> Result<(), String> {
-    let local = env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA não encontrado")?;
-    let install = PathBuf::from(local).join("Programs").join("Translucent TB Rust");
+    if relaunch_as_admin()? {
+        return Ok(());
+    }
+    let program_files = env::var_os("ProgramFiles").ok_or("Program Files não encontrado")?;
+    let install = PathBuf::from(program_files).join("Translucent TB Rust");
     let temp = env::temp_dir().join(format!("TranslucentRust-setup-{}", std::process::id()));
     let archive = temp.join("payload.zip");
     let extracted = temp.join("payload");
@@ -63,6 +78,10 @@ fn main() -> Result<(), String> {
         &uninstall,
         format!(
             "@echo off\r\n\
+             if /i not \"%~1\"==\"elevated\" (\r\n\
+             powershell.exe -NoProfile -Command \"Start-Process cmd.exe -Verb RunAs -ArgumentList '/c \\\\\"%~f0\\\\\" elevated'\"\r\n\
+             exit /b\r\n\
+             )\r\n\
              reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TranslucentTBRust\" /f >nul 2>nul\r\n\
              del \"{}\" >nul 2>nul\r\n\
              rmdir /s /q \"{}\"\r\n",
