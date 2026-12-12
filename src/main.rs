@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod about;
 mod backend;
 mod color_dialog;
 mod config;
@@ -88,6 +89,9 @@ impl App {
         Ok(())
     }
     fn command(&mut self, action: Action) -> Result<bool, String> {
+        if backend::experimental() && matches!(action, Action::Startup | Action::Updates) {
+            return Err("Experimental Rust TAP: automatic updates and Windows startup are disabled in this test build.".into());
+        }
         let mut changed = true;
         match action {
             Action::Quit => return Ok(false),
@@ -190,7 +194,7 @@ impl App {
                 runtime::request(runtime::TOPOLOGY | runtime::STATE);
             }
             Action::About => {
-                message(self.language, self.language.text(Text::Credits), false);
+                about::show(self.native.hwnd, self.language)?;
                 log(&format!("Controller refresh count: {}", self.refreshes));
                 changed = false;
             }
@@ -339,6 +343,9 @@ fn open_file(name: &str) -> Result<(), String> {
 }
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--about") {
+        return about::show(ptr::null_mut(), Language::Auto);
+    }
     if args.iter().any(|a| a == "--shutdown") {
         unsafe {
             let hwnd = FindWindowW(
@@ -431,7 +438,9 @@ fn run() -> Result<(), String> {
     let startup = system::startup_enabled();
     // Upgrade existing HKCU\Run installations transparently to the earlier
     // ONLOGON task without changing the user's enabled/disabled preference.
-    system::migrate_to_early_startup(startup);
+    if !backend::experimental() {
+        system::migrate_to_early_startup(startup);
+    }
     let menu = menu::Menu::new(&config, startup)?;
     native.menu(menu.handle);
     if let Some(index) = args.iter().position(|a| a == "--exit-after-ms") {
@@ -449,7 +458,7 @@ fn run() -> Result<(), String> {
         bars: vec![],
         surfaces: vec![],
         startup,
-        preview: preview.is_some() || language_override.is_some(),
+        preview: preview.is_some() || language_override.is_some() || backend::experimental(),
         language,
         last_error: String::new(),
         warned: false,
@@ -458,7 +467,7 @@ fn run() -> Result<(), String> {
         settings_stamp: config::stamp(),
         config_error: String::new(),
     };
-    log("Starting Translucent Rust 0.2.10 — native Win32 / event-driven / official ExplorerTAP 2026.4");
+    log("Starting Translucent Rust 0.3.0 — native Win32 / event-driven");
     let result = loop {
         let mut quit = false;
         while let Some(id) = runtime::take_command() {

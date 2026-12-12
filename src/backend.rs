@@ -76,6 +76,10 @@ impl Applied {
         self.appearance != *appearance || self.verify_at.is_some_and(|deadline| now >= deadline)
     }
 }
+pub fn experimental() -> bool {
+    option_env!("TRANSLUCENT_EXPERIMENTAL_RUST_TAP") == Some("1")
+        || std::env::args_os().any(|a| a == "--experimental-rust-tap")
+}
 impl Backend {
     pub fn invalidate(&mut self) {
         self.applied.clear();
@@ -99,12 +103,30 @@ impl Backend {
                 return Err(format!("CoInitializeEx: 0x{:08X}", hr as u32));
             }
             let apartment = Apartment;
+            let experimental = experimental();
+            let (filename, cache) = if experimental {
+                (
+                    "ExplorerTAP.Rust.Experimental.dll",
+                    "native/rust-experimental/0.1/ExplorerTAP.Rust.Experimental.dll",
+                )
+            } else if std::env::args_os().any(|a| a == "--official-tap") {
+                ("ExplorerTAP.dll", "native/2026.4/ExplorerTAP.dll")
+            } else {
+                (
+                    "ExplorerTAP.Rust.dll",
+                    concat!(
+                        "native/rust/",
+                        env!("CARGO_PKG_VERSION"),
+                        "/ExplorerTAP.Rust.dll"
+                    ),
+                )
+            };
             let packaged_path = std::env::current_exe()
                 .map_err(|e| e.to_string())?
-                .with_file_name("ExplorerTAP.dll");
+                .with_file_name(filename);
             // Explorer pins this module. Keep the distribution directory free
             // so later builds can replace its DLL without killing Explorer.
-            let path = crate::config::path("native/2026.4/ExplorerTAP.dll");
+            let path = crate::config::path(cache);
             let dll = std::fs::read(&packaged_path)
                 .map_err(|e| format!("{}: {e}", packaged_path.display()))?;
             std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
@@ -136,6 +158,13 @@ impl Backend {
             }
             let function = GetProcAddress(module, c"InjectExplorerTAP".as_ptr().cast())
                 .ok_or("ExplorerTAP.dll does not export InjectExplorerTAP")?;
+            crate::log(if experimental {
+                "Backend selected: experimental Rust TAP (not production-validated)"
+            } else if filename == "ExplorerTAP.Rust.dll" {
+                "Backend selected: Rust TAP"
+            } else {
+                "Backend selected: official ExplorerTAP 2026.4"
+            });
             Ok(Self {
                 _module: module,
                 inject: std::mem::transmute::<unsafe extern "system" fn() -> isize, Inject>(

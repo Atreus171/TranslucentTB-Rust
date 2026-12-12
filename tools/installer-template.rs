@@ -6,6 +6,7 @@ use std::{
 };
 
 const PACKAGE: &[u8] = include_bytes!("__PACKAGE_PATH__");
+const VERSION: &str = "__APP_VERSION__";
 
 fn quote(value: &Path) -> String {
     value.to_string_lossy().replace('\'', "''")
@@ -66,9 +67,13 @@ fn main() -> Result<(), String> {
     // before replacing files in Program Files. The process name is specific
     // to this application, so this also closes copies installed in an older
     // location.
+    let _ = Command::new(extracted.join("Translucent TB Rust.exe")).arg("--shutdown").status();
     run_powershell(
-        "Get-Process -Name 'Translucent TB Rust' -ErrorAction SilentlyContinue | \
-         Stop-Process -Force; Start-Sleep -Milliseconds 500",
+        "$ErrorActionPreference='Stop'; $session=(Get-Process -Id $PID).SessionId; \
+         Get-Process -Name 'Translucent TB Rust','Translucent TB Rust Experimental' -ErrorAction SilentlyContinue | \
+         Where-Object { $_.SessionId -eq $session } | ForEach-Object { \
+         if (!$_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force; \
+         if (!$_.WaitForExit(5000)) { throw 'Application did not close' } } }",
     )?;
     copy_tree(&extracted, &install)?;
     let exe = install.join("Translucent TB Rust.exe");
@@ -81,35 +86,48 @@ fn main() -> Result<(), String> {
         quote(&shortcut), quote(&exe), quote(&install)
     );
     run_powershell(&ps)?;
-    let uninstall = install.join("uninstall.cmd");
-    fs::write(
-        &uninstall,
-        format!(
-            "@echo off\r\n\
-             if /i not \"%~1\"==\"elevated\" (\r\n\
-             powershell.exe -NoProfile -Command \"Start-Process cmd.exe -Verb RunAs -ArgumentList '/c \\\\\"%~f0\\\\\" elevated'\"\r\n\
-             exit /b\r\n\
-             )\r\n\
-             reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TranslucentTBRust\" /f >nul 2>nul\r\n\
-             del \"{}\" >nul 2>nul\r\n\
-             rmdir /s /q \"{}\"\r\n",
-            shortcut.display(), install.display()
-        ),
-    )
-    .map_err(|e| e.to_string())?;
-    let _ = Command::new("reg.exe")
-        .args([
-            "ADD",
-            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\TranslucentTBRust",
-            "/v",
-            "DisplayName",
-            "/t",
-            "REG_SZ",
-            "/d",
-            "Translucent TB Rust",
-            "/f",
-        ])
-        .status();
+    let uninstall = install.join("uninstall.ps1");
+    let uninstall_text = r#"param([switch]$Elevated)
+$ErrorActionPreference='Stop'
+if (!$Elevated) {
+    Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "'+$PSCommandPath+'" -Elevated')
+    exit
+}
+$install='__INSTALL__'
+$exe=Join-Path $install 'Translucent TB Rust.exe'
+if (Test-Path -LiteralPath $exe) { & $exe --shutdown }
+Get-Process -Name 'Translucent TB Rust' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | ForEach-Object {
+    if (!$_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force; $_.WaitForExit(5000) | Out-Null }
+}
+$xml=(& schtasks.exe /Query /TN '\TranslucentRust' /XML 2>$null) -join "`n"
+if ($xml -and $xml.IndexOf($install,[StringComparison]::OrdinalIgnoreCase) -ge 0) {
+    & schtasks.exe /Delete /TN '\TranslucentRust' /F | Out-Null
+}
+$run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$value=(Get-ItemProperty -LiteralPath $run -ErrorAction SilentlyContinue).TranslucentRust
+if ($value -and $value.IndexOf($install,[StringComparison]::OrdinalIgnoreCase) -ge 0) {
+    Remove-ItemProperty -LiteralPath $run -Name TranslucentRust -ErrorAction SilentlyContinue
+}
+Remove-Item -LiteralPath '__SHORTCUT__' -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TranslucentTBRust' -Recurse -Force -ErrorAction SilentlyContinue
+Set-Location $env:TEMP
+Remove-Item -LiteralPath $install -Recurse -Force
+# User settings in LOCALAPPDATA are deliberately preserved.
+"#;
+    fs::write(&uninstall, uninstall_text.replace("__INSTALL__", &quote(&install)).replace("__SHORTCUT__", &quote(&shortcut)))
+        .map_err(|e| e.to_string())?;
+    fs::write(install.join("uninstall.cmd"),
+        "@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%~dp0uninstall.ps1\"\r\n")
+        .map_err(|e| e.to_string())?;
+    run_powershell(&format!(
+        "$ErrorActionPreference='Stop'; $key='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\TranslucentTBRust'; \
+         New-Item -Path $key -Force | Out-Null; \
+         New-ItemProperty -Path $key -Name DisplayName -Value 'Translucent TB Rust' -Force | Out-Null; \
+         New-ItemProperty -Path $key -Name DisplayVersion -Value '{VERSION}' -Force | Out-Null; \
+         New-ItemProperty -Path $key -Name DisplayIcon -Value '{}' -Force | Out-Null; \
+         New-ItemProperty -Path $key -Name UninstallString -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"'+'{}'+'\"') -Force | Out-Null",
+        quote(&exe), quote(&uninstall),
+    ))?;
     // The installer is elevated for Program Files. Launch the application
     // through the existing Explorer process so it keeps normal user
     // integrity; ExplorerTAP must match explorer.exe's integrity level.

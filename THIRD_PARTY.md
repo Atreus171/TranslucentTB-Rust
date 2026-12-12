@@ -1,6 +1,7 @@
 # Componentes de terceiros
 
-Este aplicativo combina um controlador Rust com o backend nativo original.
+Este aplicativo combina controlador e backend Rust derivados dos contratos e
+do código GPLv3 do TranslucentTB. A DLL oficial está incluída como alternativa.
 Não é um porte integral do TranslucentTB para Rust nem uma versão oficial dele.
 
 ## ExplorerTAP.dll — TranslucentTB 2026.4, x64
@@ -24,3 +25,11 @@ executa o TranslucentTB.exe original.
 O conjunto é distribuído sob GPLv3; veja LICENSE.md.
 Créditos detalhados e atribuição do logo fornecido pelo usuário estão em CREDITS.md.
 As dependências Rust e suas licenças constam em Cargo.lock e no registro crates.io.
+
+## ExplorerTAP.Rust.dll — Rust TAP 0.3.0
+
+Código em `explorer-tap-rs`, derivado do ExplorerTAP 2026.4, sob GPL-3.0-only.
+Incluído em `TranslucentRust-source.zip`, junto ao controlador.
+As dependências e versões do componente constam em `explorer-tap-rs/Cargo.lock`.
+Não usa o proxy C++ MIDL do original; preserva a ABI usada pelo controlador
+e transporta chamadas à thread XAML por IPC local de tamanho fixo.

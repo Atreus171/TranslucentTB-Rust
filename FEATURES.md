@@ -1,8 +1,8 @@
 # Comparação funcional com TranslucentTB
 
-Alvo validado deste controlador: **Windows 10/11 x64 e ARM64**. Os efeitos
-XAML completos continuam validados principalmente no Windows 11.
-O backend continua sendo ExplorerTAP 2026.4 oficial, sem alterações.
+Release 0.3.0: **Windows x64**, com efeitos XAML direcionados ao Windows 11.
+ARM64 e builds distintas do Shell exigem compilação e validação adicionais.
+Backend padrão Rust TAP; ExplorerTAP 2026.4 oficial como alternativa.
 “Implementado” não significa testado em todas as builds do Windows.
 
 | Recurso do original | Estado nesta versão |
@@ -15,18 +15,18 @@ O backend continua sendo ExplorerTAP 2026.4 oficial, sem alterações.
 | Visão de Tarefas aberta | WindowsUdk ShellViewCoordinator; fallback experimental por MultitaskingViewFrame |
 | Economia de bateria / energia | Implementado: status de energia e notificações dos GUIDs públicos |
 | Na bateria (extra) | Estado independente de economia, ativado por alimentação da bateria sem carregador |
-| Menu claro/escuro (extra) | Segue SystemUsesLightTheme; não modifica preferências do Windows e respeita alto contraste |
+| Menus / Sobre (extra) | Menus e Sobre escuros, opacos; respeita alto contraste |
 | Regras por processo, classe e título | Implementado; processo sem diferenciar maiúsculas, classe exata, título como substring literal |
 | Aparência de regra quando janela fica inativa | Implementado via `inactive` |
 | Ignorar janelas | Implementado por processo, classe e título |
 | Linha da taskbar por estado | Implementado |
 | Múltiplos monitores e mudanças de DPI | Implementado; reconexão física e builds distintas exigem validação adicional |
 | Windows 10 | Controlador e configuração compatíveis; taskbar XAML/ExplorerTAP pode não oferecer todos os efeitos |
-| ARM64 | Build nativa preparada; requer `ExplorerTAP.dll` ARM64 correspondente |
+| ARM64 | Não publicado na 0.3.0; requer build de ambos os componentes e validação |
 | Iniciar com o Windows | Tarefa `ONLOGON` sem administrador, antes da lista HKCU\Run; fallback automático para HKCU\Run |
 | Persistência / recarga automática do arquivo | Implementado, gravação atômica e notificação nativa de diretório |
-| Idioma automático e escolha manual | Português, inglês e espanhol; outros idiomas usam inglês |
-| Restaurar barra ao sair / quando processo morrer | Implementado pelo backend oficial |
+| Idioma automático e escolha manual | Português, inglês, espanhol, chinês, japonês, italiano, francês, russo, alemão, coreano, polonês, holandês e turco |
+| Restaurar barra ao sair / quando processo morrer | Implementado pelo Rust TAP, com wait callback sem polling |
 | Ocultar ícone da bandeja | Não implementado, para preservar um caminho acessível para sair e restaurar |
 | Aero Peek / taskbar clássica no Windows 10 | Fora do alvo atual |
 | RoundedTB / ExplorerPatcher | Não certificados; podem substituir a taskbar XAML esperada |

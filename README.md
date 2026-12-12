@@ -1,7 +1,9 @@
-# Translucent Rust 0.2.10
+# Translucent Rust 0.3.0
 
-Controlador **Rust/Win32 nativo**, portátil, para Windows 10/11 x64 e ARM64.
-Usa o **ExplorerTAP 2026.4 original** para modificar os pincéis XAML da barra.
+Controlador e backend **Rust/Win32 nativos**, portátil.
+A release 0.3.0 disponibiliza Windows x64. ARM64 requer build e validação separados.
+Usa **Rust TAP**, baseado no ExplorerTAP 2026.4, para os pincéis XAML da barra.
+O backend oficial está incluído como alternativa explícita (`--official-tap`).
 Não é um porte integral do TranslucentTB nem uma versão oficial dele.
 
 ## Objetivo do projeto
@@ -22,11 +24,24 @@ baixo consumo, validada por medições reais em cada versão do Windows.
 ## Executar
 
 Versão portátil: extraia `TranslucentRust-Windows10-11-x64.zip` e abra
-`Translucent TB Rust.exe`, mantendo `ExplorerTAP.dll` na mesma pasta.
+`Translucent TB Rust.exe`, mantendo `ExplorerTAP.Rust.dll` na mesma pasta.
 Para instalação tradicional, execute `Translucent TB Rust Setup.exe`; ele
 solicita UAC e instala em `C:\Program Files\Translucent TB Rust`.
 Feche versões antigas e o TranslucentTB original antes de abrir.
 Não requer administrador. A primeira conexão pode levar até 35 segundos.
+
+### Novidades da 0.3.0
+
+- Backend Rust TAP adotado após teste experimental do usuário, com alternativa oficial.
+- Menus nativos e diálogo Sobre escuros e opacos; alto contraste tem prioridade.
+  Acrílico em popups Win32 não é aplicado para evitar fundos claros inconsistentes.
+- Correção de regras de janela vazando entre monitores.
+- Versão do EXE verificada contra Cargo.toml durante o build.
+- Instalador registra desinstalação e aguarda o encerramento da instância anterior.
+
+As APIs XAML do Explorer variam por versão do Windows. Os testes nativos isolados
+passaram e o usuário confirmou o teste experimental, mas não há garantia de
+compatibilidade com todas as builds, múltiplos monitores ou ARM64.
 
 ## Recursos
 
@@ -127,5 +142,11 @@ O controlador, menus e configuração funcionam no Windows 10. A integração
 XAML completa depende do `ExplorerTAP.dll` oficial e permanece direcionada à
 taskbar XAML do Windows 11; no Windows 10 o processo inicia de forma segura,
 mas efeitos específicos da taskbar podem não estar disponíveis.
+
+## Desenvolvimento do backend Rust
+
+O componente `explorer-tap-rs` implementa hook, serviço COM e pincéis XAML em Rust.
+O app usa esse backend por padrão na 0.3.0. Build, testes isolados, limitações e a opção
+`--experimental-rust-tap` estão em [explorer-tap-rs/README.md](explorer-tap-rs/README.md).
 
 **GPLv3**. Consulte CREDITS.md, THIRD_PARTY.md e LICENSE.md.

@@ -1,6 +1,6 @@
 [package]
 name = "explorer-tap-rs"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "Rust implementation of the GPLv3 ExplorerTAP compatibility layer"
@@ -9,10 +9,23 @@ description = "Rust implementation of the GPLv3 ExplorerTAP compatibility layer"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+windows-core = "0.58"
+windows = { version = "0.58", features = [
+    "implement",
+    "Foundation",
+    "Graphics_Effects",
+    "UI_Composition",
+    "Win32_System_WinRT_Graphics_Direct2D",
+] }
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_System_Com",
+    "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",
     "Win32_System_Threading",
+    "Win32_Security",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Controls",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }

@@ -25,9 +25,19 @@ BEGIN
     PUSHBUTTON "Cancel", IDCANCEL, 197, 143, 58, 16
 END
 
+102 DIALOGEX 0, 0, 370, 265
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Translucent TB Rust"
+FONT 10, "Segoe UI"
+BEGIN
+    LTEXT "Translucent TB Rust", 1000, 14, 12, 342, 16
+    EDITTEXT 1001, 14, 36, 342, 190, ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL
+    DEFPUSHBUTTON "OK", IDOK, 284, 239, 72, 18
+END
+
 1 VERSIONINFO
- FILEVERSION 0,2,8,0
- PRODUCTVERSION 0,2,8,0
+ FILEVERSION 0,3,0,0
+ PRODUCTVERSION 0,3,0,0
  FILEFLAGSMASK 0x3fL
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
@@ -38,7 +48,8 @@ BEGIN
   BEGIN
    VALUE "FileDescription", "Translucent Rust — native taskbar controller\0"
    VALUE "ProductName", "Translucent Rust\0"
-   VALUE "FileVersion", "0.2.10\0"
+   VALUE "FileVersion", "0.3.0\0"
+   VALUE "ProductVersion", "0.3.0\0"
    VALUE "LegalCopyright", "GPLv3. ExplorerTAP by the TranslucentTB team and contributors.\0"
   END
  END

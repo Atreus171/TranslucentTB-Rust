@@ -287,7 +287,7 @@ fn resolve<'a>(
         if window.monitor == monitor && window.maximized && maximized.is_none() {
             maximized = Some(window);
         }
-        if window.handle == foreground {
+        if window.monitor == monitor && window.handle == foreground {
             foreground_window = Some(window);
         }
     }
@@ -332,6 +332,36 @@ fn resolve<'a>(
 mod tests {
     use super::*;
     use crate::{config::Mode, shell_state::Status};
+    #[test]
+    fn foreground_rule_does_not_leak_to_another_monitor() {
+        let config = Config {
+            process_rules: vec![crate::config::Rule {
+                process_name: "example.exe".into(),
+                appearance: Appearance {
+                    accent: Mode::Opaque,
+                    ..Appearance::default()
+                },
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let windows = vec![WindowInfo {
+            handle: 1,
+            monitor: 1,
+            maximized: false,
+            process: "example.exe".into(),
+            class: String::new(),
+            title: String::new(),
+        }];
+        assert_eq!(
+            resolve(&config, 1, 1, &windows, Status::default()).accent,
+            Mode::Opaque
+        );
+        assert_eq!(
+            resolve(&config, 2, 1, &windows, Status::default()),
+            &config.desktop
+        );
+    }
     #[test]
     fn state_is_resolved_independently_per_monitor() {
         let config = Config {

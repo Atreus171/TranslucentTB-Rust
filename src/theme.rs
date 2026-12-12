@@ -1,4 +1,4 @@
-//! Native menus/dialogs follow Windows' SystemUsesLightTheme.
+//! Native dark menus/dialogs, with high-contrast accessibility taking priority.
 //! Settings are read-only; preferred app mode only affects this process.
 use std::{
     ffi::c_void,
@@ -10,12 +10,9 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{BOOL, HMODULE, HWND, LPARAM, WPARAM},
-    Graphics::{
-        Dwm::DwmSetWindowAttribute,
-        Gdi::{
-            GetStockObject, SetBkColor, SetBkMode, SetDCBrushColor, SetTextColor, DC_BRUSH, HDC,
-            OPAQUE, TRANSPARENT,
-        },
+    Graphics::Gdi::{
+        CreateSolidBrush, FillRect, SetBkColor, SetBkMode, SetTextColor, HBRUSH, HDC, OPAQUE,
+        TRANSPARENT,
     },
     System::{
         LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32},
@@ -107,6 +104,16 @@ pub fn refresh() {
 pub fn is_dark() -> bool {
     DARK.load(Ordering::Relaxed)
 }
+fn background_brush(edit: bool) -> HBRUSH {
+    static PANEL: OnceLock<usize> = OnceLock::new();
+    static EDIT: OnceLock<usize> = OnceLock::new();
+    let (cache, color) = if edit {
+        (&EDIT, 0x303030)
+    } else {
+        (&PANEL, 0x202020)
+    };
+    *cache.get_or_init(|| unsafe { CreateSolidBrush(color) as usize }) as HBRUSH
+}
 pub fn apply_window(hwnd: HWND) -> bool {
     unsafe {
         let property = crate::windows::wide("TranslucentRust.Theme");
@@ -132,8 +139,8 @@ pub fn apply_window(hwnd: HWND) -> bool {
     }
     true
 }
-fn preference(system_light: u32, high_contrast: bool) -> (bool, i32) {
-    let dark = system_light == 0 && !high_contrast;
+fn preference(_system_light: u32, high_contrast: bool) -> (bool, i32) {
+    let dark = !high_contrast;
     (
         dark,
         if high_contrast {
@@ -157,13 +164,9 @@ pub fn apply_dialog(hwnd: HWND) {
         return;
     }
     unsafe {
-        let dark = is_dark() as BOOL;
-        DwmSetWindowAttribute(
-            hwnd,
-            20,
-            (&dark as *const BOOL).cast(),
-            std::mem::size_of::<BOOL>() as u32,
-        );
+        // Classic dialogs can become transparent when the DWM immersive-dark
+        // attribute is applied on some Windows 11 builds. Paint the client
+        // area ourselves instead of exposing the window behind it.
         EnumChildWindows(hwnd, Some(child), 0);
         windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd, ptr::null(), 1);
     }
@@ -172,6 +175,14 @@ pub fn dialog_message(hwnd: HWND, message: u32, wp: WPARAM) -> Option<isize> {
     if matches!(message, WM_THEMECHANGED | WM_SETTINGCHANGE) {
         refresh();
         apply_dialog(hwnd);
+    }
+    if is_dark() && message == WM_ERASEBKGND {
+        unsafe {
+            let mut rect = std::mem::zeroed();
+            GetClientRect(hwnd, &mut rect);
+            FillRect(wp as HDC, &rect, background_brush(false));
+        }
+        return Some(1);
     }
     if is_dark()
         && matches!(
@@ -196,8 +207,7 @@ pub fn dialog_message(hwnd: HWND, message: u32, wp: WPARAM) -> Option<isize> {
                     OPAQUE
                 } as i32,
             );
-            SetDCBrushColor(dc, background);
-            return Some(GetStockObject(DC_BRUSH) as isize);
+            return Some(background_brush(message == WM_CTLCOLOREDIT) as isize);
         }
     }
     None
@@ -208,7 +218,7 @@ mod tests {
     #[test]
     fn follows_system_theme_without_overriding_high_contrast() {
         assert_eq!(preference(0, false), (true, 2));
-        assert_eq!(preference(1, false), (false, 3));
+        assert_eq!(preference(1, false), (true, 2));
         assert_eq!(preference(0, true), (false, 0));
     }
 }

@@ -2,7 +2,7 @@ use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::ptr;
 use windows_sys::Win32::System::Registry::*;
-pub const VERSION: &str = "0.2.10";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const REPOSITORY: &str = "Atreus171/TranslucentTB-Rust";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const TASK: &str = r"\TranslucentRust";
@@ -14,13 +14,19 @@ pub enum UpdateResult {
 }
 
 fn version(value: &str) -> Option<(u32, u32, u32)> {
-    let value = value.trim().trim_start_matches('v');
+    let value = value.trim();
+    let value = value.strip_prefix('v').unwrap_or(value);
     let mut parts = value.split('.');
-    Some((
+    let version = (
         parts.next()?.parse().ok()?,
         parts.next()?.parse().ok()?,
         parts.next().unwrap_or("0").parse().ok()?,
-    ))
+    );
+    if parts.next().is_some() {
+        None
+    } else {
+        Some(version)
+    }
 }
 
 fn download(url: &str, destination: &std::path::Path) -> Result<(), String> {
@@ -88,8 +94,9 @@ pub fn update() -> Result<UpdateResult, String> {
         _ => "x64",
     };
     let asset_name = format!("TranslucentRust-Windows10-11-{architecture}.zip");
-    let asset_url =
-        format!("https://github.com/{REPOSITORY}/releases/latest/download/{asset_name}");
+    // Pin the download to the release we actually compared, not a moving
+    // "latest" redirect that can change while a download is in progress.
+    let asset_url = format!("https://github.com/{REPOSITORY}/releases/download/{tag}/{asset_name}");
 
     let root = std::env::temp_dir().join(format!("TranslucentRust-update-{}", std::process::id()));
     let extract = root.join("package");
@@ -123,8 +130,8 @@ pub fn update() -> Result<UpdateResult, String> {
         .map(|program_files| install.starts_with(std::path::PathBuf::from(program_files)))
         .unwrap_or(false);
     let new_exe = extract.join("Translucent TB Rust.exe");
-    if !new_exe.is_file() {
-        return Err("Update package does not contain the application".into());
+    if !new_exe.is_file() || !extract.join("ExplorerTAP.Rust.dll").is_file() {
+        return Err("Update package does not contain the application and Rust backend".into());
     }
     let script = root.join("install-update.cmd");
     let pid = std::process::id();
@@ -140,12 +147,14 @@ pub fn update() -> Result<UpdateResult, String> {
          :wait\r\n\
          tasklist /FI \"PID eq {pid}\" | find \"{pid}\" >nul\r\n\
          if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)\r\n\
-         robocopy \"{}\" \"{}\" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
+          robocopy \"{}\" \"{}\" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
+          if errorlevel 8 (echo Update failed. Package preserved in \"{}\". & exit /b 1)\r\n\
           rem Start through Explorer so an elevated update does not elevate the app.\r\n\
           start \"\" explorer.exe \"{}\"\r\n\
          del \"%~f0\"\r\n",
         extract.display(),
         install.display(),
+        root.display(),
         current.display()
     );
     std::fs::write(&script, script_text).map_err(|e| e.to_string())?;
@@ -274,7 +283,14 @@ mod tests {
     fn release_versions_are_compared_without_the_v_prefix() {
         assert_eq!(version("v0.2.10"), Some((0, 2, 10)));
         assert_eq!(version("0.2.10"), Some((0, 2, 10)));
-        assert!(version("v0.2.11") > version(VERSION));
+        assert!(version("v0.3.0") > version("v0.2.10"));
+        assert!(version(VERSION).is_some());
         assert!(version("release") < Some((1, 0, 0)));
+    }
+    #[test]
+    fn rejects_non_release_versions() {
+        for value in ["vv0.3.0", "0.3.0.1", "0.3.0-beta", "0..3", ""] {
+            assert_eq!(version(value), None, "{value}");
+        }
     }
 }
