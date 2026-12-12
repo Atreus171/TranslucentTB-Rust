@@ -14,8 +14,6 @@
 - Arquivo de configuração observado por handle de diretório, sem worker thread.
 - Log limitado a 256 KiB + um arquivo anterior; alterações bem-sucedidas de
   sliders não geram log por frame.
-- Logo carregado como ícone pequeno do recurso do EXE. O PNG em alta resolução
-  não é decodificado pelo aplicativo em repouso.
 
 ## Linha de base observada
 

@@ -23,14 +23,6 @@ O módulo `coordinator.rs` usa a ABI de
 `WindowsUdk/ShellViewCoordinator.idl` do TranslucentTB 2026.4, com a mesma GPLv3.
 Não há afiliação nem endosso oficial do projeto TranslucentTB.
 
-## Logo
-
-Imagem em alta resolução fornecida pelo usuário:
-`TB Rust logo R.png`.
-O arquivo foi preservado em `assets/logo-original.png`.
-Os tamanhos do ICO são derivados diretamente desse arquivo, sem redesenhar,
-recortar ou remover elementos. Créditos e direitos de marcas contidas na
-imagem permanecem com seus respectivos titulares.
 
 ## Dependências
 

@@ -1,6 +1,6 @@
-# Translucent Rust 0.2.1
+# Translucent Rust 0.2.2
 
-Controlador **Rust/Win32 nativo**, portátil, para Windows 11 x64.
+Controlador **Rust/Win32 nativo**, portátil, para Windows 10/11 x64 e ARM64.
 Usa o **ExplorerTAP 2026.4 original** para modificar os pincéis XAML da barra.
 Não é um porte integral do TranslucentTB nem uma versão oficial dele.
 
@@ -12,6 +12,10 @@ repouso e responder imediatamente às mudanças do Windows. O controlador evita
 WebView, varreduras contínuas e workers permanentes: usa eventos Win32,
 notificações de energia e reconexão sob demanda.
 
+Sem **slop de engenharia**: cada recurso deve justificar seu custo de memória,
+CPU e complexidade, com fallback seguro quando uma API não existir na versão
+do Windows em uso.
+
 O objetivo é obter a melhor combinação prática de velocidade, estabilidade e
 baixo consumo, validada por medições reais em cada versão do Windows.
 
@@ -20,9 +24,6 @@ baixo consumo, validada por medições reais em cada versão do Windows.
 Abra `dist/Translucent TB Rust.exe` e mantenha `ExplorerTAP.dll` na mesma pasta.
 Feche versões antigas e o TranslucentTB original antes de abrir.
 Não requer administrador. A primeira conexão pode levar até 35 segundos.
-
-O menu fica no ícone TB/R laranja, derivado diretamente do PNG em alta
-resolução fornecido pelo usuário. O ícone está embutido no EXE em nove tamanhos.
 
 ## Recursos
 
@@ -107,6 +108,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 O script gera ICO a partir de `assets/logo-original.png`, executa testes,
 compila, valida o SHA256 do pacote oficial e empacota fontes/licenças.
-Saída: `dist/` e `TranslucentRust-Windows11-x64.zip`.
+Saída: `dist/` e `TranslucentRust-Windows10-11-x64.zip`.
+
+Para compilar ARM64, instale o alvo Rust correspondente e execute:
+
+```powershell
+rustup target add aarch64-pc-windows-msvc
+powershell -File .\build.ps1 -Architecture arm64
+```
+
+O controlador, menus e configuração funcionam no Windows 10. A integração
+XAML completa depende do `ExplorerTAP.dll` oficial e permanece direcionada à
+taskbar XAML do Windows 11; no Windows 10 o processo inicia de forma segura,
+mas efeitos específicos da taskbar podem não estar disponíveis.
 
 **GPLv3**. Consulte CREDITS.md, THIRD_PARTY.md e LICENSE.md.

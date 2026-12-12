@@ -1,6 +1,7 @@
 # Comparação funcional com TranslucentTB
 
-Alvo validado deste controlador: **Windows 11 x64 com taskbar XAML**.
+Alvo validado deste controlador: **Windows 10/11 x64 e ARM64**. Os efeitos
+XAML completos continuam validados principalmente no Windows 11.
 O backend continua sendo ExplorerTAP 2026.4 oficial, sem alterações.
 “Implementado” não significa testado em todas as builds do Windows.
 
@@ -20,6 +21,8 @@ O backend continua sendo ExplorerTAP 2026.4 oficial, sem alterações.
 | Ignorar janelas | Implementado por processo, classe e título |
 | Linha da taskbar por estado | Implementado |
 | Múltiplos monitores e mudanças de DPI | Implementado; reconexão física e builds distintas exigem validação adicional |
+| Windows 10 | Controlador e configuração compatíveis; taskbar XAML/ExplorerTAP pode não oferecer todos os efeitos |
+| ARM64 | Build nativa preparada; requer `ExplorerTAP.dll` ARM64 correspondente |
 | Iniciar com o Windows | Tarefa `ONLOGON` sem administrador, antes da lista HKCU\Run; fallback automático para HKCU\Run |
 | Persistência / recarga automática do arquivo | Implementado, gravação atômica e notificação nativa de diretório |
 | Idioma automático e escolha manual | Português, inglês e espanhol; outros idiomas usam inglês |

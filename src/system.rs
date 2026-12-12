@@ -16,8 +16,8 @@ fn scheduler(args: &[&str]) -> bool {
 fn task_enabled() -> bool {
     scheduler(&["/Query", "/TN", TASK, "/FO", "CSV", "/NH"])
 }
-pub fn migrate_to_early_startup() {
-    if startup_enabled() && !task_enabled() {
+pub fn migrate_to_early_startup(enabled: bool) {
+    if enabled && !task_enabled() {
         let _ = set_startup(true);
     }
 }

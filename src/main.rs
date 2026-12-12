@@ -372,7 +372,7 @@ fn run() -> Result<(), String> {
     let startup = system::startup_enabled();
     // Upgrade existing HKCU\Run installations transparently to the earlier
     // ONLOGON task without changing the user's enabled/disabled preference.
-    system::migrate_to_early_startup();
+    system::migrate_to_early_startup(startup);
     let menu = menu::Menu::new(&config, startup)?;
     native.menu(menu.handle);
     if let Some(index) = args.iter().position(|a| a == "--exit-after-ms") {
@@ -398,7 +398,7 @@ fn run() -> Result<(), String> {
         settings_stamp: config::stamp(),
         config_error: String::new(),
     };
-    log("Starting Translucent Rust 0.2.1 — native Win32 / event-driven / official ExplorerTAP 2026.4");
+    log("Starting Translucent Rust 0.2.2 — native Win32 / event-driven / official ExplorerTAP 2026.4");
     let result = loop {
         let mut quit = false;
         while let Some(id) = runtime::take_command() {
