@@ -1,4 +1,3 @@
-use serde_json::Value;
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::ptr;
@@ -51,16 +50,21 @@ fn download(url: &str, destination: &std::path::Path) -> Result<(), String> {
 }
 
 pub fn update() -> Result<UpdateResult, String> {
+    // Do not use api.github.com here: unauthenticated API requests are
+    // rate-limited globally. The public releases/latest redirect is stable
+    // and also works on Windows installations without credentials.
     let output = Command::new("curl.exe")
         .args([
-            "-fLs",
+            "-fLsS",
             "--connect-timeout",
             "10",
             "--max-time",
             "20",
-            "-H",
-            "User-Agent: Translucent-TB-Rust",
-            &format!("https://api.github.com/repos/{REPOSITORY}/releases/latest"),
+            "-o",
+            "NUL",
+            "-w",
+            "%{url_effective}",
+            &format!("https://github.com/{REPOSITORY}/releases/latest"),
         ])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
@@ -68,12 +72,13 @@ pub fn update() -> Result<UpdateResult, String> {
     if !output.status.success() {
         return Err(format!("GitHub returned status {}", output.status));
     }
-    let release: Value = serde_json::from_slice(&output.stdout)
-        .map_err(|e| format!("Invalid GitHub response: {e}"))?;
-    let tag = release
-        .get("tag_name")
-        .and_then(Value::as_str)
-        .ok_or("GitHub release has no tag")?;
+    let effective_url = String::from_utf8_lossy(&output.stdout);
+    let tag = effective_url
+        .trim()
+        .rsplit('/')
+        .next()
+        .filter(|tag| !tag.is_empty())
+        .ok_or("GitHub release redirect has no tag")?;
     let latest = version(tag).ok_or("Invalid release version")?;
     if latest <= version(VERSION).ok_or("Invalid current version")? {
         return Ok(UpdateResult::UpToDate(tag.to_string()));
@@ -83,22 +88,8 @@ pub fn update() -> Result<UpdateResult, String> {
         _ => "x64",
     };
     let asset_name = format!("TranslucentRust-Windows10-11-{architecture}.zip");
-    let asset_url = release
-        .get("assets")
-        .and_then(Value::as_array)
-        .and_then(|assets| {
-            assets.iter().find_map(|asset| {
-                (asset.get("name")?.as_str()? == asset_name)
-                    .then(|| {
-                        asset
-                            .get("browser_download_url")?
-                            .as_str()
-                            .map(str::to_owned)
-                    })
-                    .flatten()
-            })
-        })
-        .ok_or_else(|| format!("Release does not contain {asset_name}"))?;
+    let asset_url =
+        format!("https://github.com/{REPOSITORY}/releases/latest/download/{asset_name}");
 
     let root = std::env::temp_dir().join(format!("TranslucentRust-update-{}", std::process::id()));
     let extract = root.join("package");
