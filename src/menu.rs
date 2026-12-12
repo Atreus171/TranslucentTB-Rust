@@ -133,6 +133,11 @@ impl Menu {
             ("Português", Language::Pt),
             ("English", Language::En),
             ("Español", Language::Es),
+            ("中文", Language::Zh),
+            ("日本語", Language::Ja),
+            ("Italiano", Language::It),
+            ("Français", Language::Fr),
+            ("Русский", Language::Ru),
         ] {
             menu.item(
                 languages,

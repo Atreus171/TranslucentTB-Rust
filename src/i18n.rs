@@ -9,6 +9,11 @@ pub enum Language {
     Pt,
     En,
     Es,
+    Zh,
+    Ja,
+    It,
+    Fr,
+    Ru,
 }
 impl Language {
     pub fn resolved(self) -> Self {
@@ -21,61 +26,76 @@ impl Language {
         match id & 0x3ff {
             0x16 => Self::Pt,
             0x0a => Self::Es,
+            0x04 => Self::Zh,
+            0x11 => Self::Ja,
+            0x10 => Self::It,
+            0x0c => Self::Fr,
+            0x19 => Self::Ru,
             _ => Self::En,
         }
     }
     pub fn text(self, key: Text) -> &'static str {
         let values = match key {
-            Text::Desktop => ["Área de trabalho", "Desktop", "Escritorio"],
-            Text::Visible => ["Janela visível", "Visible window", "Ventana visible"],
-            Text::Maximized => ["Janela maximizada", "Maximized window", "Ventana maximizada"],
-            Text::Start => ["Menu Iniciar", "Start menu", "Menú Inicio"],
-            Text::Search => ["Pesquisa (experimental)", "Search (experimental)", "Búsqueda (experimental)"],
-            Text::TaskView => ["Visão de Tarefas (experimental)", "Task View (experimental)", "Vista de tareas (experimental)"],
-            Text::OnBattery => ["Na bateria", "On battery", "En batería"],
-            Text::Battery => ["Economia de bateria", "Battery saver", "Ahorro de batería"],
-            Text::Enabled => ["Ativado", "Enabled", "Activado"],
-            Text::Normal => ["Normal", "Normal", "Normal"],
-            Text::Opaque => ["Opaca", "Opaque", "Opaca"],
-            Text::Clear => ["Transparente", "Clear", "Transparente"],
-            Text::Blur => ["Desfoque", "Blur", "Desenfoque"],
-            Text::Acrylic => ["Acrílico", "Acrylic", "Acrílico"],
-            Text::Color => ["Cor e opacidade…", "Color and opacity…", "Color y opacidad…"],
-            Text::Alpha => ["Opacidade", "Opacity", "Opacidad"],
-            Text::Radius => ["Intensidade do desfoque", "Blur strength", "Intensidad del desenfoque"],
-            Text::Light => ["Suave", "Light", "Suave"],
-            Text::Medium => ["Médio", "Medium", "Medio"],
-            Text::Strong => ["Forte", "Strong", "Fuerte"],
-            Text::Border => ["Mostrar linha da barra", "Show taskbar border", "Mostrar borde de la barra"],
-            Text::Startup => ["Iniciar com o Windows", "Start with Windows", "Iniciar con Windows"],
-            Text::Language => ["Idioma", "Language", "Idioma"],
-            Text::Auto => ["Automático (Windows)", "Automatic (Windows)", "Automático (Windows)"],
-            Text::Edit => ["Configuração e regras…", "Settings and rules…", "Configuración y reglas…"],
-            Text::Reload => ["Recarregar configuração", "Reload settings", "Recargar configuración"],
-            Text::Diagnostics => ["Abrir diagnóstico", "Open diagnostics", "Abrir diagnóstico"],
-            Text::Updates => ["Verificar atualizações", "Check for updates", "Buscar actualizaciones"],
-            Text::UpdateCurrent => ["Você já está usando a versão mais recente.", "You are already using the latest version.", "Ya está usando la versión más reciente."],
-            Text::UpdateStarted => ["Atualização encontrada e instalada. O aplicativo será reiniciado automaticamente.", "Update found and installed. The app will restart automatically.", "Actualización encontrada e instalada. La aplicación se reiniciará automáticamente."],
-            Text::UpdateFailed => ["Não foi possível atualizar.", "Could not update.", "No se pudo actualizar."],
-            Text::About => ["Sobre e créditos", "About and credits", "Acerca de y créditos"],
-            Text::Quit => ["Sair e restaurar barra", "Exit and restore taskbar", "Salir y restaurar la barra"],
-            Text::Cancel => ["Cancelar", "Cancel", "Cancelar"],
-            Text::Apply => ["OK", "OK", "Aceptar"],
-            Text::Preview => ["Prévia ao vivo em todos os monitores", "Live preview on all monitors", "Vista previa en todos los monitores"],
-            Text::Already => ["O aplicativo já está aberto na bandeja.", "The app is already running in the system tray.", "La aplicación ya está abierta en la bandeja."],
-            Text::ConfigError => ["Configuração inválida; arquivo preservado.", "Invalid settings; the file was preserved.", "Configuración no válida; el archivo se ha conservado."],
-            Text::NativeError => ["Não foi possível aplicar o efeito após várias tentativas. Consulte o diagnóstico.", "Could not apply the effect after several attempts. See diagnostics.", "No se pudo aplicar el efecto después de varios intentos. Consulte el diagnóstico."],
-            Text::SaveError => ["Não foi possível salvar.", "Could not save settings.", "No se pudo guardar la configuración."],
+            Text::Desktop => ["Área de trabalho", "Desktop", "Escritorio", "桌面", "デスクトップ", "Desktop", "Bureau", "Рабочий стол"],
+            Text::Visible => ["Janela visível", "Visible window", "Ventana visible", "可见窗口", "表示中のウィンドウ", "Finestra visibile", "Fenêtre visible", "Видимое окно"],
+            Text::Maximized => ["Janela maximizada", "Maximized window", "Ventana maximizada", "最大化窗口", "最大化ウィンドウ", "Finestra massimizzata", "Fenêtre maximisée", "Развернутое окно"],
+            Text::Start => ["Menu Iniciar", "Start menu", "Menú Inicio", "开始菜单", "スタートメニュー", "Menu Start", "Menu Démarrer", "Меню «Пуск»"],
+            Text::Search => ["Pesquisa (experimental)", "Search (experimental)", "Búsqueda (experimental)", "搜索（实验性）", "検索（試験的）", "Ricerca (sperimentale)", "Recherche (expérimental)", "Поиск (экспериментально)"],
+            Text::TaskView => ["Visão de Tarefas (experimental)", "Task View (experimental)", "Vista de tareas (experimental)", "任务视图（实验性）", "タスク ビュー（試験的）", "Visualizzazione attività (sperimentale)", "Vue des tâches (expérimental)", "Представление задач (экспериментально)"],
+            Text::OnBattery => ["Na bateria", "On battery", "En batería", "使用电池", "バッテリー駆動", "A batteria", "Sur batterie", "От батареи"],
+            Text::Battery => ["Economia de bateria", "Battery saver", "Ahorro de batería", "节电模式", "バッテリー節約", "Risparmio batteria", "Économiseur de batterie", "Экономия заряда"],
+            Text::Enabled => ["Ativado", "Enabled", "Activado", "已启用", "有効", "Abilitato", "Activé", "Включено"],
+            Text::Normal => ["Normal", "Normal", "Normal", "普通", "標準", "Normale", "Normal", "Обычный"],
+            Text::Opaque => ["Opaca", "Opaque", "Opaca", "不透明", "不透明", "Opaco", "Opaque", "Непрозрачный"],
+            Text::Clear => ["Transparente", "Clear", "Transparente", "透明", "透明", "Trasparente", "Transparent", "Прозрачный"],
+            Text::Blur => ["Desfoque", "Blur", "Desenfoque", "模糊", "ぼかし", "Sfocatura", "Flou", "Размытие"],
+            Text::Acrylic => ["Acrílico", "Acrylic", "Acrílico", "亚克力", "アクリル", "Acrilico", "Acrylique", "Акрил"],
+            Text::Color => ["Cor e opacidade…", "Color and opacity…", "Color y opacidad…", "颜色和不透明度…", "色と不透明度…", "Colore e opacità…", "Couleur et opacité…", "Цвет и непрозрачность…"],
+            Text::Alpha => ["Opacidade", "Opacity", "Opacidad", "不透明度", "不透明度", "Opacità", "Opacité", "Непрозрачность"],
+            Text::Radius => ["Intensidade do desfoque", "Blur strength", "Intensidad del desenfoque", "模糊强度", "ぼかしの強さ", "Intensità sfocatura", "Intensité du flou", "Сила размытия"],
+            Text::Light => ["Suave", "Light", "Suave", "轻度", "弱い", "Leggero", "Léger", "Слабый"],
+            Text::Medium => ["Médio", "Medium", "Medio", "中度", "中", "Medio", "Moyen", "Средний"],
+            Text::Strong => ["Forte", "Strong", "Fuerte", "重度", "強い", "Forte", "Fort", "Сильный"],
+            Text::Border => ["Mostrar linha da barra", "Show taskbar border", "Mostrar borde de la barra", "显示任务栏边框", "タスク バーの境界線を表示", "Mostra bordo della barra", "Afficher la bordure de la barre", "Показывать границу панели задач"],
+            Text::Startup => ["Iniciar com o Windows", "Start with Windows", "Iniciar con Windows", "随 Windows 启动", "Windows と同時に起動", "Avvia con Windows", "Démarrer avec Windows", "Запускать вместе с Windows"],
+            Text::Language => ["Idioma", "Language", "Idioma", "语言", "言語", "Lingua", "Langue", "Язык"],
+            Text::Auto => ["Automático (Windows)", "Automatic (Windows)", "Automático (Windows)", "自动（Windows）", "自動（Windows）", "Automatico (Windows)", "Automatique (Windows)", "Автоматически (Windows)"],
+            Text::Edit => ["Configuração e regras…", "Settings and rules…", "Configuración y reglas…", "设置和规则…", "設定とルール…", "Impostazioni e regole…", "Paramètres et règles…", "Параметры и правила…"],
+            Text::Reload => ["Recarregar configuração", "Reload settings", "Recargar configuración", "重新加载设置", "設定を再読み込み", "Ricarica impostazioni", "Recharger les paramètres", "Перезагрузить настройки"],
+            Text::Diagnostics => ["Abrir diagnóstico", "Open diagnostics", "Abrir diagnóstico", "打开诊断", "診断を開く", "Apri diagnostica", "Ouvrir les diagnostics", "Открыть диагностику"],
+            Text::Updates => ["Verificar atualizações", "Check for updates", "Buscar actualizaciones", "检查更新", "更新を確認", "Verifica aggiornamenti", "Rechercher des mises à jour", "Проверить обновления"],
+            Text::UpdateCurrent => ["Você já está usando a versão mais recente.", "You are already using the latest version.", "Ya está usando la versión más reciente.", "你已使用最新版本。", "最新バージョンを使用しています。", "Stai già usando la versione più recente.", "Vous utilisez déjà la dernière version.", "Установлена последняя версия."],
+            Text::UpdateStarted => ["Atualização encontrada e instalada. O aplicativo será reiniciado automaticamente.", "Update found and installed. The app will restart automatically.", "Actualización encontrada e instalada. La aplicación se reiniciará automáticamente.", "已找到并安装更新。应用将自动重启。", "更新を検出してインストールしました。アプリを自動的に再起動します。", "Aggiornamento trovato e installato. L'app verrà riavviata automaticamente.", "Mise à jour trouvée et installée. L’application va redémarrer automatiquement.", "Обновление найдено и установлено. Приложение будет перезапущено автоматически."],
+            Text::UpdateFailed => ["Não foi possível atualizar.", "Could not update.", "No se pudo actualizar.", "无法更新。", "更新できませんでした。", "Impossibile aggiornare.", "Impossible de mettre à jour.", "Не удалось обновить."],
+            Text::About => ["Sobre e créditos", "About and credits", "Acerca de y créditos", "关于和致谢", "概要とクレジット", "Informazioni e crediti", "À propos et crédits", "О программе и благодарности"],
+            Text::Quit => ["Sair e restaurar barra", "Exit and restore taskbar", "Salir y restaurar la barra", "退出并还原任务栏", "終了してタスク バーを復元", "Esci e ripristina la barra", "Quitter et restaurer la barre", "Выйти и восстановить панель задач"],
+            Text::Cancel => ["Cancelar", "Cancel", "Cancelar", "取消", "キャンセル", "Annulla", "Annuler", "Отмена"],
+            Text::Apply => ["OK", "OK", "Aceptar", "确定", "OK", "OK", "OK", "ОК"],
+            Text::Preview => ["Prévia ao vivo em todos os monitores", "Live preview on all monitors", "Vista previa en todos los monitores", "所有显示器实时预览", "すべてのモニターでライブ プレビュー", "Anteprima live su tutti i monitor", "Aperçu en direct sur tous les écrans", "Предпросмотр на всех мониторах"],
+            Text::Already => ["O aplicativo já está aberto na bandeja.", "The app is already running in the system tray.", "La aplicación ya está abierta en la bandeja.", "应用已在系统托盘中运行。", "アプリは既にシステム トレイで実行されています。", "L'app è già in esecuzione nell'area di notifica.", "L’application est déjà dans la zone de notification.", "Приложение уже запущено в системном трее."],
+            Text::ConfigError => ["Configuração inválida; arquivo preservado.", "Invalid settings; the file was preserved.", "Configuración no válida; el archivo se ha conservado.", "设置无效；文件已保留。", "設定が無効です。ファイルは保持されました。", "Impostazioni non valide; il file è stato conservato.", "Paramètres invalides ; le fichier a été conservé.", "Недопустимые настройки; файл сохранен."],
+            Text::NativeError => ["Não foi possível aplicar o efeito após várias tentativas. Consulte o diagnóstico.", "Could not apply the effect after several attempts. See diagnostics.", "No se pudo aplicar el efecto después de varios intentos. Consulte el diagnóstico.", "多次尝试后仍无法应用效果。请查看诊断信息。", "何度か試行しましたが効果を適用できませんでした。診断を確認してください。", "Impossibile applicare l'effetto dopo diversi tentativi. Consulta la diagnostica.", "Impossible d’appliquer l’effet après plusieurs tentatives. Consultez les diagnostics.", "Не удалось применить эффект после нескольких попыток. См. диагностику."],
+            Text::SaveError => ["Não foi possível salvar.", "Could not save settings.", "No se pudo guardar la configuración.", "无法保存设置。", "設定を保存できませんでした。", "Impossibile salvare le impostazioni.", "Impossible d’enregistrer les paramètres.", "Не удалось сохранить настройки."],
             Text::Credits => [
-                "Translucent Rust 0.2.9\nControlador Rust/Win32 nativo, sem WebView.\n\nProjeto, direção e identidade visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos à equipe TranslucentTB e colaboradores.\nProjeto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4, sem alterações.\n\nGPLv3. Não afiliado ao projeto original.\nIntegrações de Shell dependem da versão do Windows.",
-                "Translucent Rust 0.2.9\nNative Rust/Win32 controller, no WebView.\n\nProject, direction and visual identity: Atreus171\nhttps://github.com/Atreus171\n\nCredits to the TranslucentTB team and contributors.\nOriginal project: https://github.com/TranslucentTB/TranslucentTB\nUnmodified official ExplorerTAP.dll 2026.4.\n\nGPLv3. Not affiliated with the upstream project.\nShell integrations depend on the Windows version.",
-                "Translucent Rust 0.2.9\nControlador nativo Rust/Win32, sin WebView.\n\nProyecto, dirección e identidad visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos al equipo TranslucentTB y sus colaboradores.\nProyecto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4 sin modificaciones.\n\nGPLv3. Sin afiliación al proyecto original.\nLas integraciones de Shell dependen de la versión de Windows."
+                "Translucent Rust 0.2.10\nControlador Rust/Win32 nativo, sem WebView.\n\nProjeto, direção e identidade visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos à equipe TranslucentTB e colaboradores.\nProjeto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4, sem alterações.\n\nGPLv3. Não afiliado ao projeto original.\nIntegrações de Shell dependem da versão do Windows.",
+                "Translucent Rust 0.2.10\nNative Rust/Win32 controller, no WebView.\n\nProject, direction and visual identity: Atreus171\nhttps://github.com/Atreus171\n\nCredits to the TranslucentTB team and contributors.\nOriginal project: https://github.com/TranslucentTB/TranslucentTB\nUnmodified official ExplorerTAP.dll 2026.4.\n\nGPLv3. Not affiliated with the upstream project.\nShell integrations depend on the Windows version.",
+                "Translucent Rust 0.2.10\nControlador nativo Rust/Win32, sin WebView.\n\nProyecto, dirección e identidad visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos al equipo TranslucentTB y sus colaboradores.\nProyecto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4 sin modificaciones.\n\nGPLv3. Sin afiliación al proyecto original.\nLas integraciones de Shell dependen de la versión de Windows.",
+                "Translucent Rust 0.2.10\n原生 Rust/Win32 控制器，无 WebView。\n\n项目、方向和视觉身份：Atreus171\nhttps://github.com/Atreus171\n\n感谢 TranslucentTB 团队和贡献者。\n原始项目：https://github.com/TranslucentTB/TranslucentTB\n使用未经修改的官方 ExplorerTAP.dll 2026.4。\n\nGPLv3。不隶属于原项目。\nShell 集成取决于 Windows 版本。",
+                "Translucent Rust 0.2.10\nネイティブ Rust/Win32 コントローラー（WebView なし）。\n\nプロジェクト、方向性、ビジュアル アイデンティティ：Atreus171\nhttps://github.com/Atreus171\n\nTranslucentTB チームと貢献者に感謝します。\n原著プロジェクト：https://github.com/TranslucentTB/TranslucentTB\n変更されていない公式 ExplorerTAP.dll 2026.4。\n\nGPLv3。上流プロジェクトとは無関係です。\nShell 統合は Windows のバージョンに依存します。",
+                "Translucent Rust 0.2.10\nController Rust/Win32 nativo, senza WebView.\n\nProgetto, direzione e identità visiva: Atreus171\nhttps://github.com/Atreus171\n\nCrediti al team TranslucentTB e ai collaboratori.\nProgetto originale: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll ufficiale 2026.4 non modificata.\n\nGPLv3. Non affiliato al progetto originale.\nLe integrazioni Shell dipendono dalla versione di Windows.",
+                "Translucent Rust 0.2.10\nContrôleur Rust/Win32 natif, sans WebView.\n\nProjet, direction et identité visuelle : Atreus171\nhttps://github.com/Atreus171\n\nCrédits à l’équipe TranslucentTB et aux contributeurs.\nProjet original : https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll officiel 2026.4, sans modification.\n\nGPLv3. Non affilié au projet d’origine.\nLes intégrations Shell dépendent de la version de Windows.",
+                "Translucent Rust 0.2.10\nНативный контроллер Rust/Win32 без WebView.\n\nПроект, направление и визуальный стиль: Atreus171\nhttps://github.com/Atreus171\n\nБлагодарность команде TranslucentTB и участникам.\nИсходный проект: https://github.com/TranslucentTB/TranslucentTB\nОфициальный ExplorerTAP.dll 2026.4 без изменений.\n\nGPLv3. Не связан с исходным проектом.\nИнтеграция с Shell зависит от версии Windows."
             ],
         };
         values[match self.resolved() {
             Self::Pt => 0,
             Self::Es => 2,
-            _ => 1,
+            Self::Zh => 3,
+            Self::Ja => 4,
+            Self::It => 5,
+            Self::Fr => 6,
+            Self::Ru => 7,
+            Self::En | Self::Auto => 1,
         }]
     }
 }
@@ -132,11 +152,24 @@ mod tests {
         assert_eq!(Language::from_langid(0x816), Language::Pt);
         assert_eq!(Language::from_langid(0xc0a), Language::Es);
         assert_eq!(Language::from_langid(0x409), Language::En);
-        assert_eq!(Language::from_langid(0x411), Language::En);
+        assert_eq!(Language::from_langid(0x411), Language::Ja);
+        assert_eq!(Language::from_langid(0x804), Language::Zh);
+        assert_eq!(Language::from_langid(0x410), Language::It);
+        assert_eq!(Language::from_langid(0x40c), Language::Fr);
+        assert_eq!(Language::from_langid(0x419), Language::Ru);
     }
     #[test]
     fn credits_include_user_and_original_project_in_every_language() {
-        for language in [Language::Pt, Language::En, Language::Es] {
+        for language in [
+            Language::Pt,
+            Language::En,
+            Language::Es,
+            Language::Zh,
+            Language::Ja,
+            Language::It,
+            Language::Fr,
+            Language::Ru,
+        ] {
             let credits = language.text(Text::Credits);
             assert!(credits.contains("https://github.com/Atreus171"));
             assert!(credits.contains("https://github.com/TranslucentTB/TranslucentTB"));

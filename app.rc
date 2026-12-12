@@ -38,7 +38,7 @@ BEGIN
   BEGIN
    VALUE "FileDescription", "Translucent Rust — native taskbar controller\0"
    VALUE "ProductName", "Translucent Rust\0"
-   VALUE "FileVersion", "0.2.9\0"
+   VALUE "FileVersion", "0.2.10\0"
    VALUE "LegalCopyright", "GPLv3. ExplorerTAP by the TranslucentTB team and contributors.\0"
   END
  END
