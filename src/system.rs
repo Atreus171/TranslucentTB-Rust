@@ -2,7 +2,7 @@ use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::ptr;
 use windows_sys::Win32::System::Registry::*;
-pub const VERSION: &str = "0.2.8";
+pub const VERSION: &str = "0.2.9";
 const REPOSITORY: &str = "Atreus171/TranslucentTB-Rust";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const TASK: &str = r"\TranslucentRust";
@@ -141,7 +141,8 @@ pub fn update() -> Result<UpdateResult, String> {
          tasklist /FI \"PID eq {pid}\" | find \"{pid}\" >nul\r\n\
          if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)\r\n\
          robocopy \"{}\" \"{}\" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
-         start \"\" \"{}\"\r\n\
+          rem Start through Explorer so an elevated update does not elevate the app.\r\n\
+          start \"\" explorer.exe \"{}\"\r\n\
          del \"%~f0\"\r\n",
         extract.display(),
         install.display(),
@@ -271,7 +272,7 @@ mod tests {
     use super::*;
     #[test]
     fn release_versions_are_compared_without_the_v_prefix() {
-        assert_eq!(version("v0.2.8"), Some((0, 2, 8)));
+        assert_eq!(version("v0.2.9"), Some((0, 2, 9)));
         assert_eq!(version("0.2.10"), Some((0, 2, 10)));
         assert!(version("v0.2.10") > version(VERSION));
         assert!(version("release") < Some((1, 0, 0)));

@@ -1,4 +1,4 @@
-# Translucent Rust 0.2.8
+# Translucent Rust 0.2.9
 
 Controlador **Rust/Win32 nativo**, portátil, para Windows 10/11 x64 e ARM64.
 Usa o **ExplorerTAP 2026.4 original** para modificar os pincéis XAML da barra.
