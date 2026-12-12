@@ -74,6 +74,7 @@ struct App {
     language: Language,
     last_error: String,
     warned: bool,
+    connection_failures: u32,
     refreshes: u64,
     settings_stamp: Option<(std::time::SystemTime, u64)>,
     config_error: String,
@@ -306,6 +307,7 @@ impl App {
                     log("XAML connection recovered");
                 }
                 self.last_error.clear();
+                self.connection_failures = 0;
                 if let Some(ms) = backend.next_retry_ms() {
                     self.native.retry_in(ms);
                 }
@@ -315,7 +317,9 @@ impl App {
                     log(&e);
                     self.last_error.clone_from(&e);
                 }
-                if !self.warned {
+                self.connection_failures = self.connection_failures.saturating_add(1);
+                let transient = e.contains("0x800401E3") || e.contains("0x8000000E");
+                if !self.warned && (!transient || self.connection_failures >= 10) {
                     self.warned = true;
                     message(
                         self.language,
@@ -323,7 +327,7 @@ impl App {
                         true,
                     );
                 }
-                self.native.retry_in(1_000);
+                self.native.retry_in(if transient { 500 } else { 1_000 });
             }
         }
     }
@@ -451,11 +455,12 @@ fn run() -> Result<(), String> {
         language,
         last_error: String::new(),
         warned: false,
+        connection_failures: 0,
         refreshes: 0,
         settings_stamp: config::stamp(),
         config_error: String::new(),
     };
-    log("Starting Translucent Rust 0.2.7 — native Win32 / event-driven / official ExplorerTAP 2026.4");
+    log("Starting Translucent Rust 0.2.8 — native Win32 / event-driven / official ExplorerTAP 2026.4");
     let result = loop {
         let mut quit = false;
         while let Some(id) = runtime::take_command() {

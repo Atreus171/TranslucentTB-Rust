@@ -2,7 +2,7 @@ use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::ptr;
 use windows_sys::Win32::System::Registry::*;
-pub const VERSION: &str = "0.2.7";
+pub const VERSION: &str = "0.2.8";
 const REPOSITORY: &str = "Atreus171/TranslucentTB-Rust";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const TASK: &str = r"\TranslucentRust";
@@ -271,7 +271,7 @@ mod tests {
     use super::*;
     #[test]
     fn release_versions_are_compared_without_the_v_prefix() {
-        assert_eq!(version("v0.2.7"), Some((0, 2, 7)));
+        assert_eq!(version("v0.2.8"), Some((0, 2, 8)));
         assert_eq!(version("0.2.10"), Some((0, 2, 10)));
         assert!(version("v0.2.10") > version(VERSION));
         assert!(version("release") < Some((1, 0, 0)));
