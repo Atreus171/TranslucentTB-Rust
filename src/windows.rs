@@ -94,6 +94,8 @@ struct WindowInfo {
 struct Snapshot<'a> {
     config: &'a Config,
     windows: Vec<WindowInfo>,
+    needs_process_names: bool,
+    title_needed: bool,
 }
 
 unsafe extern "system" fn enumerate(hwnd: HWND, param: LPARAM) -> BOOL {
@@ -101,23 +103,13 @@ unsafe extern "system" fn enumerate(hwnd: HWND, param: LPARAM) -> BOOL {
     if !is_user_window(hwnd) {
         return 1;
     }
-    let process = if snapshot.config.needs_process_names() {
+    let process = if snapshot.needs_process_names {
         process_name(hwnd)
     } else {
         String::new()
     };
     let class = class_name(hwnd);
-    let title_needed = snapshot
-        .config
-        .process_rules
-        .iter()
-        .any(|r| r.window_title.is_some())
-        || snapshot
-            .config
-            .ignored_windows
-            .iter()
-            .any(|r| r.window_title.is_some());
-    let title = if title_needed {
+    let title = if snapshot.title_needed {
         let mut text = vec![0u16; (GetWindowTextLengthW(hwnd).max(0) as usize + 1).min(65536)];
         let len = GetWindowTextW(hwnd, text.as_mut_ptr(), text.len() as i32);
         String::from_utf16_lossy(&text[..len.max(0) as usize])
@@ -225,6 +217,15 @@ pub fn appearances(
     let mut snapshot = Snapshot {
         config,
         windows: Vec::new(),
+        needs_process_names: config.needs_process_names(),
+        title_needed: config
+            .process_rules
+            .iter()
+            .any(|r| r.window_title.is_some())
+            || config
+                .ignored_windows
+                .iter()
+                .any(|r| r.window_title.is_some()),
     };
     if config.needs_windows() {
         unsafe {
@@ -280,17 +281,22 @@ fn resolve<'a>(
             return a;
         }
     }
-    let maximized = windows.iter().find(|w| w.monitor == monitor && w.maximized);
+    let mut maximized = None;
+    let mut foreground_window = None;
+    for window in windows {
+        if window.monitor == monitor && window.maximized && maximized.is_none() {
+            maximized = Some(window);
+        }
+        if window.handle == foreground {
+            foreground_window = Some(window);
+        }
+    }
     let selected = if config.maximized_window.is_some() {
         maximized
     } else {
         None
     }
-    .or_else(|| {
-        windows
-            .iter()
-            .find(|w| w.monitor == monitor && w.handle == foreground)
-    });
+    .or(foreground_window);
     if let Some(window) = selected {
         if let Some(rule) = config.process_rules.iter().find(|rule| {
             matches_window(
