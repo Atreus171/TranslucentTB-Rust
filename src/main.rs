@@ -164,11 +164,9 @@ impl App {
                         );
                     }
                     Ok(system::UpdateResult::Started(version)) => {
-                        message(
-                            self.language,
-                            &format!("{}\n{version}", self.language.text(Text::UpdateStarted)),
-                            false,
-                        );
+                        log(&format!(
+                            "Update {version} downloaded; closing for automatic restart"
+                        ));
                         return Ok(false);
                     }
                     Err(error) => {
