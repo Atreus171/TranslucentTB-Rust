@@ -18,6 +18,7 @@ pub enum Action {
     Edit,
     Reload,
     Diagnostics,
+    Updates,
     About,
 }
 pub struct Menu {
@@ -145,6 +146,7 @@ impl Menu {
             (Text::Edit, Action::Edit),
             (Text::Reload, Action::Reload),
             (Text::Diagnostics, Action::Diagnostics),
+            (Text::Updates, Action::Updates),
             (Text::About, Action::About),
         ] {
             menu.item(handle, language.text(text), action, true, false)?;

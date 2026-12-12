@@ -53,6 +53,10 @@ impl Language {
             Text::Edit => ["Configuração e regras…", "Settings and rules…", "Configuración y reglas…"],
             Text::Reload => ["Recarregar configuração", "Reload settings", "Recargar configuración"],
             Text::Diagnostics => ["Abrir diagnóstico", "Open diagnostics", "Abrir diagnóstico"],
+            Text::Updates => ["Verificar atualizações", "Check for updates", "Buscar actualizaciones"],
+            Text::UpdateCurrent => ["Você já está usando a versão mais recente.", "You are already using the latest version.", "Ya está usando la versión más reciente."],
+            Text::UpdateStarted => ["Atualização baixada. O aplicativo será reiniciado.", "Update downloaded. The app will restart.", "Actualización descargada. La aplicación se reiniciará."],
+            Text::UpdateFailed => ["Não foi possível atualizar.", "Could not update.", "No se pudo actualizar."],
             Text::About => ["Sobre e créditos", "About and credits", "Acerca de y créditos"],
             Text::Quit => ["Sair e restaurar barra", "Exit and restore taskbar", "Salir y restaurar la barra"],
             Text::Cancel => ["Cancelar", "Cancel", "Cancelar"],
@@ -63,9 +67,9 @@ impl Language {
             Text::NativeError => ["Não foi possível aplicar o efeito. Consulte o diagnóstico. Feche outras instâncias do TranslucentTB.", "Could not apply the effect. See diagnostics. Close other TranslucentTB instances.", "No se pudo aplicar el efecto. Consulte el diagnóstico. Cierre otras instancias de TranslucentTB."],
             Text::SaveError => ["Não foi possível salvar.", "Could not save settings.", "No se pudo guardar la configuración."],
             Text::Credits => [
-                "Translucent Rust 0.2.2\nControlador Rust/Win32 nativo, sem WebView.\n\nProjeto, direção e identidade visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos à equipe TranslucentTB e colaboradores.\nProjeto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4, sem alterações.\n\nGPLv3. Não afiliado ao projeto original.\nIntegrações de Shell dependem da versão do Windows.",
-                "Translucent Rust 0.2.2\nNative Rust/Win32 controller, no WebView.\n\nProject, direction and visual identity: Atreus171\nhttps://github.com/Atreus171\n\nCredits to the TranslucentTB team and contributors.\nOriginal project: https://github.com/TranslucentTB/TranslucentTB\nUnmodified official ExplorerTAP.dll 2026.4.\n\nGPLv3. Not affiliated with the upstream project.\nShell integrations depend on the Windows version.",
-                "Translucent Rust 0.2.2\nControlador nativo Rust/Win32, sin WebView.\n\nProyecto, dirección e identidad visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos al equipo TranslucentTB y sus colaboradores.\nProyecto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4 sin modificaciones.\n\nGPLv3. Sin afiliación al proyecto original.\nLas integraciones de Shell dependen de la versión de Windows."
+                "Translucent Rust 0.2.3\nControlador Rust/Win32 nativo, sem WebView.\n\nProjeto, direção e identidade visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos à equipe TranslucentTB e colaboradores.\nProjeto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4, sem alterações.\n\nGPLv3. Não afiliado ao projeto original.\nIntegrações de Shell dependem da versão do Windows.",
+                "Translucent Rust 0.2.3\nNative Rust/Win32 controller, no WebView.\n\nProject, direction and visual identity: Atreus171\nhttps://github.com/Atreus171\n\nCredits to the TranslucentTB team and contributors.\nOriginal project: https://github.com/TranslucentTB/TranslucentTB\nUnmodified official ExplorerTAP.dll 2026.4.\n\nGPLv3. Not affiliated with the upstream project.\nShell integrations depend on the Windows version.",
+                "Translucent Rust 0.2.3\nControlador nativo Rust/Win32, sin WebView.\n\nProyecto, dirección e identidad visual: Atreus171\nhttps://github.com/Atreus171\n\nCréditos al equipo TranslucentTB y sus colaboradores.\nProyecto original: https://github.com/TranslucentTB/TranslucentTB\nExplorerTAP.dll oficial 2026.4 sin modificaciones.\n\nGPLv3. Sin afiliación al proyecto original.\nLas integraciones de Shell dependen de la versión de Windows."
             ],
         };
         values[match self.resolved() {
@@ -104,6 +108,10 @@ pub enum Text {
     Edit,
     Reload,
     Diagnostics,
+    Updates,
+    UpdateCurrent,
+    UpdateStarted,
+    UpdateFailed,
     About,
     Quit,
     Cancel,

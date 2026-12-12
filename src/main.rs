@@ -149,6 +149,33 @@ impl App {
                 open_file("diagnostics.log")?;
                 changed = false;
             }
+            Action::Updates => {
+                match system::update() {
+                    Ok(system::UpdateResult::UpToDate(version)) => {
+                        message(
+                            self.language,
+                            &format!("{}\n{version}", self.language.text(Text::UpdateCurrent)),
+                            false,
+                        );
+                    }
+                    Ok(system::UpdateResult::Started(version)) => {
+                        message(
+                            self.language,
+                            &format!("{}\n{version}", self.language.text(Text::UpdateStarted)),
+                            false,
+                        );
+                        return Ok(false);
+                    }
+                    Err(error) => {
+                        message(
+                            self.language,
+                            &format!("{}\n\n{error}", self.language.text(Text::UpdateFailed)),
+                            true,
+                        );
+                    }
+                }
+                changed = false;
+            }
             Action::Reload => {
                 self.config = Config::load()?;
                 self.settings_stamp = config::stamp();
@@ -398,7 +425,7 @@ fn run() -> Result<(), String> {
         settings_stamp: config::stamp(),
         config_error: String::new(),
     };
-    log("Starting Translucent Rust 0.2.2 — native Win32 / event-driven / official ExplorerTAP 2026.4");
+    log("Starting Translucent Rust 0.2.3 — native Win32 / event-driven / official ExplorerTAP 2026.4");
     let result = loop {
         let mut quit = false;
         while let Some(id) = runtime::take_command() {

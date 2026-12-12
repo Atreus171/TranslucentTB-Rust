@@ -1,4 +1,4 @@
-# Translucent Rust 0.2.2
+# Translucent Rust 0.2.3
 
 Controlador **Rust/Win32 nativo**, portátil, para Windows 10/11 x64 e ARM64.
 Usa o **ExplorerTAP 2026.4 original** para modificar os pincéis XAML da barra.
@@ -43,6 +43,8 @@ Não requer administrador. A primeira conexão pode levar até 35 segundos.
   fallback para inglês e troca manual sem reiniciar.
 - Inicialização opcional com o Windows via tarefa `ONLOGON` (prioridade antes
   da lista HKCU\Run), instância única e restauração ao sair.
+- Opção **Verificar atualizações**: consulta a última release do GitHub, baixa
+  o pacote correto e reinicia o aplicativo após atualizar.
 - Gravação atômica das preferências e recarga automática após salvar no editor.
 - Tela **Sobre e créditos** ao TranslucentTB; fontes e GPLv3 incluídos.
 
