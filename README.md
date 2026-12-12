@@ -1,4 +1,4 @@
-# Translucent Rust 0.2.3
+# Translucent Rust 0.2.4
 
 Controlador **Rust/Win32 nativo**, portátil, para Windows 10/11 x64 e ARM64.
 Usa o **ExplorerTAP 2026.4 original** para modificar os pincéis XAML da barra.
@@ -21,7 +21,9 @@ baixo consumo, validada por medições reais em cada versão do Windows.
 
 ## Executar
 
-Abra `dist/Translucent TB Rust.exe` e mantenha `ExplorerTAP.dll` na mesma pasta.
+Versão portátil: extraia `TranslucentRust-Windows10-11-x64.zip` e abra
+`Translucent TB Rust.exe`, mantendo `ExplorerTAP.dll` na mesma pasta.
+Para instalação tradicional, execute `Translucent TB Rust Setup.exe`.
 Feche versões antigas e o TranslucentTB original antes de abrir.
 Não requer administrador. A primeira conexão pode levar até 35 segundos.
 
@@ -110,7 +112,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 O script gera ICO a partir de `assets/logo-original.png`, executa testes,
 compila, valida o SHA256 do pacote oficial e empacota fontes/licenças.
-Saída: `dist/` e `TranslucentRust-Windows10-11-x64.zip`.
+Saída: `dist/`, `TranslucentRust-Windows10-11-x64.zip` (portátil) e
+`dist/Translucent TB Rust Setup.exe` (instalador).
 
 Para compilar ARM64, instale o alvo Rust correspondente e execute:
 

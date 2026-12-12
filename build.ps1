@@ -48,8 +48,19 @@ try {
     # No injection in this check: DLL loading, export lookup and COM only.
     $process = Start-Process (Join-Path $out 'Translucent TB Rust.exe') -ArgumentList '--self-check' -Wait -PassThru
     if ($process.ExitCode -ne 0) { throw 'Self-check falhou; consulte %LOCALAPPDATA%\TranslucentRust\diagnostics.log' }
-    Compress-Archive -Path "$out\*" -DestinationPath "TranslucentRust-Windows10-11-$Architecture.zip" -Force
-    Write-Host "Pronto: $out\Translucent TB Rust.exe"
+    & (Join-Path $PSScriptRoot 'tools\create-installer.ps1') `
+        -PayloadDirectory $out `
+        -OutputFile (Join-Path $out 'Translucent TB Rust Setup.exe') `
+        -Target $target
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar o instalador' }
+    Remove-Item (Join-Path $out 'Translucent TB Rust Setup.pdb') -Force -ErrorAction SilentlyContinue
+    $portableFiles = @(
+        'Translucent TB Rust.exe', 'ExplorerTAP.dll', 'README.md',
+        'FEATURES.md', 'CREDITS.md', 'PERFORMANCE.md', 'THIRD_PARTY.md',
+        'LICENSE.md', 'settings.example.json', 'logo.png'
+    ) | ForEach-Object { Join-Path $out $_ }
+    Compress-Archive -Path $portableFiles -DestinationPath (Join-Path $PSScriptRoot "TranslucentRust-Windows10-11-$Architecture.zip") -Force
+    Write-Host "Pronto: $out\Translucent TB Rust.exe e instalador portátil"
 } finally {
     Pop-Location
 }

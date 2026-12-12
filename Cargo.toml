@@ -1,6 +1,6 @@
 [package]
 name = "translucent-rs"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2021"
 description = "A lightweight Rust taskbar transparency utility for Windows"
 license = "GPL-3.0-only"
