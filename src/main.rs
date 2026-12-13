@@ -416,7 +416,7 @@ fn run() -> Result<(), String> {
             Some("en") => Language::En,
             Some("es") => Language::Es,
             Some("hi") => Language::Hi,
-            _ => return Err("Use --language auto|pt|en|es".into()),
+            _ => return Err("Use --language auto|pt|en|es|hi".into()),
         };
     }
     if let Some(index) = preview {

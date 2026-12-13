@@ -114,7 +114,7 @@ O menu **Abrir diagnóstico** mostra
 ```
 
 `--self-check` verifica DLL/COM/ícone sem injetar no Explorer.
-`--preview clear|blur|opaque` e `--language auto|pt|en|es` criam uma sessão
+`--preview clear|blur|opaque` e `--language auto|pt|en|es|hi` criam uma sessão
 temporária que não salva preferências; `opaque` usa magenta para diagnóstico.
 `--shutdown` solicita encerramento normal da nova versão.
 
