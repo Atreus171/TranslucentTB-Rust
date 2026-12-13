@@ -144,6 +144,7 @@ impl Menu {
             ("Nederlands", Language::Nl),
             ("Türkçe", Language::Tr),
             ("हिन्दी", Language::Hi),
+            ("Українська", Language::Uk),
         ] {
             menu.item(
                 languages,

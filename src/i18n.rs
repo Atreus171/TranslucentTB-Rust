@@ -20,6 +20,7 @@ pub enum Language {
     Nl,
     Tr,
     Hi,
+    Uk,
 }
 impl Language {
     pub fn resolved(self) -> Self {
@@ -43,6 +44,7 @@ impl Language {
             0x13 => Self::Nl,
             0x1f => Self::Tr,
             0x39 => Self::Hi,
+            0x22 => Self::Uk,
             _ => Self::En,
         }
     }
@@ -91,14 +93,14 @@ impl Language {
             Text::NativeError => ["Não foi possível aplicar o efeito após várias tentativas. Consulte o diagnóstico.", "Could not apply the effect after several attempts. See diagnostics.", "No se pudo aplicar el efecto después de varios intentos. Consulte el diagnóstico.", "多次尝试后仍无法应用效果。请查看诊断信息。", "何度か試行しましたが効果を適用できませんでした。診断を確認してください。", "Impossibile applicare l'effetto dopo diversi tentativi. Consulta la diagnostica.", "Impossible d’appliquer l’effet après plusieurs tentatives. Consultez les diagnostics.", "Не удалось применить эффект после нескольких попыток. См. диагностику."],
             Text::SaveError => ["Não foi possível salvar.", "Could not save settings.", "No se pudo guardar la configuración.", "无法保存设置。", "設定を保存できませんでした。", "Impossibile salvare le impostazioni.", "Impossible d’enregistrer les paramètres.", "Не удалось сохранить настройки."],
             Text::Credits => [
-                "Translucent Rust 0.3.2\nControlador e backend Rust/Win32 nativos, sem WebView.\n\nProjeto, direção e identidade visual: Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP, baseado no ExplorerTAP 2026.4.\nCréditos à equipe TranslucentTB e colaboradores.\nProjeto original: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Não afiliado ao projeto original.\nIntegrações de Shell dependem da versão do Windows.",
-                "Translucent Rust 0.3.2\nNative Rust/Win32 controller and backend, no WebView.\n\nProject, direction and visual identity: Atreus171\nhttps://github.com/Atreus171\n\nRust TAP backend, based on ExplorerTAP 2026.4.\nCredits to the TranslucentTB team and contributors.\nOriginal project: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Not affiliated with the upstream project.\nShell integrations depend on the Windows version.",
-                "Translucent Rust 0.3.2\nControlador y backend nativos Rust/Win32, sin WebView.\n\nProyecto, dirección e identidad visual: Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP, basado en ExplorerTAP 2026.4.\nCréditos al equipo TranslucentTB y sus colaboradores.\nProyecto original: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Sin afiliación al proyecto original.\nLas integraciones de Shell dependen de la versión de Windows.",
-                "Translucent Rust 0.3.2\n原生 Rust/Win32 控制器和后端，无 WebView。\n\n项目、方向和视觉身份：Atreus171\nhttps://github.com/Atreus171\n\nRust TAP 后端基于 ExplorerTAP 2026.4。\n感谢 TranslucentTB 团队和贡献者。\n原始项目：https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3。不隶属于原项目。\nShell 集成取决于 Windows 版本。",
-                "Translucent Rust 0.3.2\nネイティブ Rust/Win32 コントローラーとバックエンド（WebView なし）。\n\nプロジェクト、方向性、ビジュアル アイデンティティ：Atreus171\nhttps://github.com/Atreus171\n\nExplorerTAP 2026.4 に基づく Rust TAP バックエンド。\nTranslucentTB チームと貢献者に感謝します。\n原著プロジェクト：https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3。上流プロジェクトとは無関係です。\nShell 統合は Windows のバージョンに依存します。",
-                "Translucent Rust 0.3.2\nController e backend Rust/Win32 nativi, senza WebView.\n\nProgetto, direzione e identità visiva: Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP basato su ExplorerTAP 2026.4.\nCrediti al team TranslucentTB e ai collaboratori.\nProgetto originale: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Non affiliato al progetto originale.\nLe integrazioni Shell dipendono dalla versione di Windows.",
-                "Translucent Rust 0.3.2\nContrôleur et backend Rust/Win32 natifs, sans WebView.\n\nProjet, direction et identité visuelle : Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP basé sur ExplorerTAP 2026.4.\nCrédits à l’équipe TranslucentTB et aux contributeurs.\nProjet original : https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Non affilié au projet d’origine.\nLes intégrations Shell dépendent de la version de Windows.",
-                "Translucent Rust 0.3.2\nНативные контроллер и бэкенд Rust/Win32 без WebView.\n\nПроект, направление и визуальный стиль: Atreus171\nhttps://github.com/Atreus171\n\nБэкенд Rust TAP на основе ExplorerTAP 2026.4.\nБлагодарность команде TranslucentTB и участникам.\nИсходный проект: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Не связан с исходным проектом.\nИнтеграция с Shell зависит от версии Windows."
+                "Translucent Rust 0.3.3\nControlador e backend Rust/Win32 nativos, sem WebView.\n\nProjeto, direção e identidade visual: Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP, baseado no ExplorerTAP 2026.4.\nCréditos à equipe TranslucentTB e colaboradores.\nProjeto original: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Não afiliado ao projeto original.\nIntegrações de Shell dependem da versão do Windows.",
+                "Translucent Rust 0.3.3\nNative Rust/Win32 controller and backend, no WebView.\n\nProject, direction and visual identity: Atreus171\nhttps://github.com/Atreus171\n\nRust TAP backend, based on ExplorerTAP 2026.4.\nCredits to the TranslucentTB team and contributors.\nOriginal project: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Not affiliated with the upstream project.\nShell integrations depend on the Windows version.",
+                "Translucent Rust 0.3.3\nControlador y backend nativos Rust/Win32, sin WebView.\n\nProyecto, dirección e identidad visual: Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP, basado en ExplorerTAP 2026.4.\nCréditos al equipo TranslucentTB y sus colaboradores.\nProyecto original: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Sin afiliación al proyecto original.\nLas integraciones de Shell dependen de la versión de Windows.",
+                "Translucent Rust 0.3.3\n原生 Rust/Win32 控制器和后端，无 WebView。\n\n项目、方向和视觉身份：Atreus171\nhttps://github.com/Atreus171\n\nRust TAP 后端基于 ExplorerTAP 2026.4。\n感谢 TranslucentTB 团队和贡献者。\n原始项目：https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3。不隶属于原项目。\nShell 集成取决于 Windows 版本。",
+                "Translucent Rust 0.3.3\nネイティブ Rust/Win32 コントローラーとバックエンド（WebView なし）。\n\nプロジェクト、方向性、ビジュアル アイデンティティ：Atreus171\nhttps://github.com/Atreus171\n\nExplorerTAP 2026.4 に基づく Rust TAP バックエンド。\nTranslucentTB チームと貢献者に感謝します。\n原著プロジェクト：https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3。上流プロジェクトとは無関係です。\nShell 統合は Windows のバージョンに依存します。",
+                "Translucent Rust 0.3.3\nController e backend Rust/Win32 nativi, senza WebView.\n\nProgetto, direzione e identità visiva: Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP basato su ExplorerTAP 2026.4.\nCrediti al team TranslucentTB e ai collaboratori.\nProgetto originale: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Non affiliato al progetto originale.\nLe integrazioni Shell dipendono dalla versione di Windows.",
+                "Translucent Rust 0.3.3\nContrôleur et backend Rust/Win32 natifs, sans WebView.\n\nProjet, direction et identité visuelle : Atreus171\nhttps://github.com/Atreus171\n\nBackend Rust TAP basé sur ExplorerTAP 2026.4.\nCrédits à l’équipe TranslucentTB et aux contributeurs.\nProjet original : https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Non affilié au projet d’origine.\nLes intégrations Shell dépendent de la version de Windows.",
+                "Translucent Rust 0.3.3\nНативные контроллер и бэкенд Rust/Win32 без WebView.\n\nПроект, направление и визуальный стиль: Atreus171\nhttps://github.com/Atreus171\n\nБэкенд Rust TAP на основе ExplorerTAP 2026.4.\nБлагодарность команде TranslucentTB и участникам.\nИсходный проект: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Не связан с исходным проектом.\nИнтеграция с Shell зависит от версии Windows."
             ],
         };
         values[match self.resolved() {
@@ -116,7 +118,8 @@ impl Language {
             | Self::Pl
             | Self::Nl
             | Self::Tr
-            | Self::Hi => 1,
+            | Self::Hi
+            | Self::Uk => 1,
         }]
     }
 }
@@ -378,7 +381,53 @@ fn extra_text(language: Language, key: Text) -> Option<&'static str> {
             }
             Text::SaveError => "सेटिंग सहेजी नहीं जा सकी।",
             Text::Credits => {
-                "Translucent Rust 0.3.2\nमूल Rust/Win32 नियंत्रक और बैकएंड, बिना WebView के।\n\nपरियोजना, दिशा और दृश्य पहचान: Atreus171\nhttps://github.com/Atreus171\n\nRust TAP बैकएंड, ExplorerTAP 2026.4 पर आधारित।\nTranslucentTB टीम और योगदानकर्ताओं को श्रेय।\nमूल परियोजना: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3। मूल परियोजना से संबद्ध नहीं।\nShell एकीकरण Windows संस्करण पर निर्भर करता है।"
+                "Translucent Rust 0.3.3\nमूल Rust/Win32 नियंत्रक और बैकएंड, बिना WebView के।\n\nपरियोजना, दिशा और दृश्य पहचान: Atreus171\nhttps://github.com/Atreus171\n\nRust TAP बैकएंड, ExplorerTAP 2026.4 पर आधारित।\nTranslucentTB टीम और योगदानकर्ताओं को श्रेय।\nमूल परियोजना: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3। मूल परियोजना से संबद्ध नहीं।\nShell एकीकरण Windows संस्करण पर निर्भर करता है।"
+            }
+        },
+        Language::Uk => match key {
+            Text::Desktop => "Робочий стіл",
+            Text::Visible => "Видиме вікно",
+            Text::Maximized => "Розгорнуте вікно",
+            Text::Start => "Меню «Пуск»",
+            Text::Search => "Пошук (експериментально)",
+            Text::TaskView => "Подання завдань (експериментально)",
+            Text::OnBattery => "Від акумулятора",
+            Text::Battery => "Заощадження заряду",
+            Text::Enabled => "Увімкнено",
+            Text::Normal => "Звичайний",
+            Text::Opaque => "Непрозорий",
+            Text::Clear => "Прозорий",
+            Text::Blur => "Розмиття",
+            Text::Acrylic => "Акрил",
+            Text::Color => "Колір і прозорість…",
+            Text::Alpha => "Прозорість",
+            Text::Radius => "Інтенсивність розмиття",
+            Text::Light => "Легкий",
+            Text::Medium => "Середній",
+            Text::Strong => "Сильний",
+            Text::Border => "Показувати межу панелі завдань",
+            Text::Startup => "Запускати разом із Windows",
+            Text::Language => "Мова",
+            Text::Auto => "Автоматично (Windows)",
+            Text::Edit => "Параметри та правила…",
+            Text::Reload => "Перезавантажити параметри",
+            Text::Diagnostics => "Відкрити діагностику",
+            Text::Updates => "Перевірити оновлення",
+            Text::UpdateCurrent => "Ви вже використовуєте найновішу версію.",
+            Text::UpdateFailed => "Не вдалося оновити.",
+            Text::About => "Про програму та подяки",
+            Text::Quit => "Вийти й відновити панель завдань",
+            Text::Cancel => "Скасувати",
+            Text::Apply => "Гаразд",
+            Text::Preview => "Попередній перегляд на всіх моніторах",
+            Text::Already => "Програма вже працює в системному треї.",
+            Text::ConfigError => "Недійсні параметри; файл збережено.",
+            Text::NativeError => {
+                "Не вдалося застосувати ефект після кількох спроб. Перегляньте діагностику."
+            }
+            Text::SaveError => "Не вдалося зберегти параметри.",
+            Text::Credits => {
+                "Translucent Rust 0.3.3\nНативні контролер і бекенд Rust/Win32 без WebView.\n\nПроєкт, напрямок і візуальна ідентичність: Atreus171\nhttps://github.com/Atreus171\n\nБекенд Rust TAP на основі ExplorerTAP 2026.4.\nПодяки команді TranslucentTB та учасникам.\nОригінальний проєкт: https://github.com/TranslucentTB/TranslucentTB\n\nGPLv3. Не пов’язано з оригінальним проєктом.\nІнтеграція із Shell залежить від версії Windows."
             }
         },
         _ => return None,
@@ -448,6 +497,7 @@ mod tests {
         assert_eq!(Language::from_langid(0x413), Language::Nl);
         assert_eq!(Language::from_langid(0x41f), Language::Tr);
         assert_eq!(Language::from_langid(0x439), Language::Hi);
+        assert_eq!(Language::from_langid(0x422), Language::Uk);
     }
     #[test]
     fn credits_include_user_and_original_project_in_every_language() {
@@ -466,6 +516,7 @@ mod tests {
             Language::Nl,
             Language::Tr,
             Language::Hi,
+            Language::Uk,
         ] {
             let credits = language.text(Text::Credits);
             assert!(credits.contains("https://github.com/Atreus171"));
