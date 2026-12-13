@@ -320,7 +320,18 @@ impl App {
                     self.last_error.clone_from(&e);
                 }
                 self.connection_failures = self.connection_failures.saturating_add(1);
-                let transient = e.contains("0x800401E3") || e.contains("0x8000000E");
+                // Explorer can report an invalid argument while a taskbar
+                // XAML tree is being replaced (monitor changes, Explorer
+                // restart, or a newly-created secondary taskbar). Retry
+                // instead of showing a fatal dialog for this transient state.
+                let transient = [
+                    "0x800401E3", // MK_E_UNAVAILABLE
+                    "0x8000000A", // E_PENDING
+                    "0x8000000E", // E_ILLEGAL_METHOD_CALL
+                    "0x80070057", // E_INVALIDARG during XAML tree transition
+                ]
+                .iter()
+                .any(|code| e.contains(code));
                 if !self.warned && (!transient || self.connection_failures >= 10) {
                     self.warned = true;
                     message(
