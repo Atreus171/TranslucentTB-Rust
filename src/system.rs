@@ -145,17 +145,19 @@ pub fn update() -> Result<UpdateResult, String> {
          {elevation}\
          timeout /t 2 /nobreak >nul\r\n\
          :wait\r\n\
-         tasklist /FI \"PID eq {pid}\" | find \"{pid}\" >nul\r\n\
-         if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)\r\n\
-          robocopy \"{}\" \"{}\" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
+           tasklist /FI \"PID eq {pid}\" | find \"{pid}\" >nul\r\n\
+           if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto wait)\r\n\
+           powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"$install='{}'; $exe=Join-Path $install 'Translucent TB Rust.exe'; Get-CimInstance Win32_Process | Where-Object {{ $_.ExecutablePath -eq $exe }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}; Get-ChildItem -LiteralPath $install -Force -Recurse | ForEach-Object {{ $_.IsReadOnly=$false }}\"\r\n\
+           robocopy \"{}\" \"{}\" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
           if errorlevel 8 (echo Update failed. Package preserved in \"{}\". & exit /b 1)\r\n\
           rem Start through Explorer so an elevated update does not elevate the app.\r\n\
           start \"\" explorer.exe \"{}\"\r\n\
          del \"%~f0\"\r\n",
-        extract.display(),
-        install.display(),
-        root.display(),
-        current.display()
+         install.display(),
+         extract.display(),
+         install.display(),
+         root.display(),
+         current.display()
     );
     std::fs::write(&script, script_text).map_err(|e| e.to_string())?;
     Command::new("cmd.exe")

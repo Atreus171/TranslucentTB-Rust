@@ -3,6 +3,8 @@ use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
+    thread,
+    time::Duration,
 };
 
 const PACKAGE: &[u8] = include_bytes!("__PACKAGE_PATH__");
@@ -42,7 +44,23 @@ fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
         if entry.file_type().map_err(|e| e.to_string())?.is_dir() {
             copy_tree(&entry.path(), &target)?;
         } else {
-            fs::copy(entry.path(), target).map_err(|e| e.to_string())?;
+            let source = entry.path();
+            let mut last_error = None;
+            for _ in 0..12 {
+                match fs::copy(&source, &target) {
+                    Ok(_) => {
+                        last_error = None;
+                        break;
+                    }
+                    Err(error) => {
+                        last_error = Some(error);
+                        thread::sleep(Duration::from_millis(500));
+                    }
+                }
+            }
+            if let Some(error) = last_error {
+                return Err(format!("{} -> {}: {error}", source.display(), target.display()));
+            }
         }
     }
     Ok(())
@@ -75,6 +93,16 @@ fn main() -> Result<(), String> {
          if (!$_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force; \
          if (!$_.WaitForExit(5000)) { throw 'Application did not close' } } }",
     )?;
+    let install_text = quote(&install);
+    run_powershell(&format!(
+        "$ErrorActionPreference='Stop'; $install='{}'; $exe=Join-Path $install 'Translucent TB Rust.exe'; \
+         Get-CimInstance Win32_Process | Where-Object {{ $_.ExecutablePath -eq $exe }} | \
+         ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}; \
+         Start-Sleep -Milliseconds 750; \
+         if (Test-Path -LiteralPath $install) {{ Get-ChildItem -LiteralPath $install -Force -Recurse | \
+         ForEach-Object {{ $_.IsReadOnly = $false }}}}",
+        install_text
+    ))?;
     copy_tree(&extracted, &install)?;
     let exe = install.join("Translucent TB Rust.exe");
     let shortcut = PathBuf::from(env::var_os("APPDATA").ok_or("APPDATA não encontrado")?)
