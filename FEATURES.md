@@ -1,6 +1,6 @@
 # Comparação funcional com TranslucentTB
 
-Release 0.3.0: **Windows x64**, com efeitos XAML direcionados ao Windows 11.
+Release 0.3.1: **Windows x64**, com efeitos XAML direcionados ao Windows 11.
 ARM64 e builds distintas do Shell exigem compilação e validação adicionais.
 Backend padrão Rust TAP; ExplorerTAP 2026.4 oficial como alternativa.
 “Implementado” não significa testado em todas as builds do Windows.
@@ -22,7 +22,7 @@ Backend padrão Rust TAP; ExplorerTAP 2026.4 oficial como alternativa.
 | Linha da taskbar por estado | Implementado |
 | Múltiplos monitores e mudanças de DPI | Implementado; reconexão física e builds distintas exigem validação adicional |
 | Windows 10 | Controlador e configuração compatíveis; taskbar XAML/ExplorerTAP pode não oferecer todos os efeitos |
-| ARM64 | Não publicado na 0.3.0; requer build de ambos os componentes e validação |
+| ARM64 | Não publicado na 0.3.1; requer build de ambos os componentes e validação |
 | Iniciar com o Windows | Tarefa `ONLOGON` sem administrador, antes da lista HKCU\Run; fallback automático para HKCU\Run |
 | Persistência / recarga automática do arquivo | Implementado, gravação atômica e notificação nativa de diretório |
 | Idioma automático e escolha manual | Português, inglês, espanhol, chinês, japonês, italiano, francês, russo, alemão, coreano, polonês, holandês e turco |

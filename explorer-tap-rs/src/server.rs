@@ -12,9 +12,6 @@ use windows_sys::Win32::{
     Foundation::{
         CloseHandle, GetLastError, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, LRESULT, WPARAM,
     },
-    Graphics::Gdi::{
-        FillRect, GetDCEx, GetStockObject, ReleaseDC, BLACK_BRUSH, DCX_CACHE, DCX_WINDOW,
-    },
     System::{
         DataExchange::COPYDATASTRUCT,
         LibraryLoader::GetModuleHandleW,
@@ -395,15 +392,7 @@ unsafe extern "system" fn taskbar_proc(
     _: usize,
     _: usize,
 ) -> LRESULT {
-    if msg == WM_PAINT {
-        let mut rect = std::mem::zeroed();
-        if GetClientRect(window, &mut rect) != 0 {
-            let dc = GetDCEx(window, ptr::null_mut(), DCX_WINDOW | DCX_CACHE);
-            if !dc.is_null() {
-                FillRect(dc, &rect, GetStockObject(BLACK_BRUSH).cast());
-                ReleaseDC(window, dc);
-            }
-        }
-    }
+    // Keep the host transparent. Painting BLACK_BRUSH here creates visible
+    // black flashes/blocks behind the XAML surface on some Windows builds.
     DefSubclassProc(window, msg, w, l)
 }

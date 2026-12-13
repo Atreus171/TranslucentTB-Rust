@@ -467,7 +467,7 @@ fn run() -> Result<(), String> {
         settings_stamp: config::stamp(),
         config_error: String::new(),
     };
-    log("Starting Translucent Rust 0.3.0 — native Win32 / event-driven");
+    log("Starting Translucent Rust 0.3.1 — native Win32 / event-driven");
     let result = loop {
         let mut quit = false;
         while let Some(id) = runtime::take_command() {

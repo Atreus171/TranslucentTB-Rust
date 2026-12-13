@@ -10,7 +10,7 @@ use std::{
 use windows_sys::{
     core::GUID,
     Win32::{
-        Foundation::{GetLastError, HMODULE, HWND},
+        Foundation::{FreeLibrary, GetLastError, HMODULE, HWND},
         Graphics::Gdi::{RedrawWindow, RDW_ALLCHILDREN, RDW_ERASE, RDW_FRAME, RDW_INVALIDATE},
         System::{
             Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
@@ -104,12 +104,8 @@ impl Backend {
             }
             let apartment = Apartment;
             let experimental = experimental();
-            let (filename, cache) = if experimental {
-                (
-                    "ExplorerTAP.Rust.Experimental.dll",
-                    "native/rust-experimental/0.1/ExplorerTAP.Rust.Experimental.dll",
-                )
-            } else if std::env::args_os().any(|a| a == "--official-tap") {
+            let official = std::env::args_os().any(|a| a == "--official-tap");
+            let (filename, cache) = if official {
                 ("ExplorerTAP.dll", "native/2026.4/ExplorerTAP.dll")
             } else {
                 (
@@ -156,8 +152,13 @@ impl Backend {
                     GetLastError()
                 ));
             }
-            let function = GetProcAddress(module, c"InjectExplorerTAP".as_ptr().cast())
-                .ok_or("ExplorerTAP.dll does not export InjectExplorerTAP")?;
+            let function = match GetProcAddress(module, c"InjectExplorerTAP".as_ptr().cast()) {
+                Some(function) => function,
+                None => {
+                    FreeLibrary(module);
+                    return Err("Selected TAP DLL does not export InjectExplorerTAP".into());
+                }
+            };
             crate::log(if experimental {
                 "Backend selected: experimental Rust TAP (not production-validated)"
             } else if filename == "ExplorerTAP.Rust.dll" {

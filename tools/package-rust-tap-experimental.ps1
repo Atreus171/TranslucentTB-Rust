@@ -35,7 +35,7 @@ cd /d "%~dp0"
 start "" "%~dp0Translucent TB Rust Experimental.exe" --shutdown
 '@ | Set-Content (Join-Path $out 'Fechar aplicativo.cmd') -Encoding ASCII
     @'
-Translucent TB Rust 0.3.0 - Rust TAP EXPERIMENTAL - Windows x64
+Translucent TB Rust 0.3.1 - Rust TAP EXPERIMENTAL - Windows x64
 
 Feche a versao normal do Translucent Rust/TranslucentTB antes de testar.
 Extraia TODO o ZIP e execute "Testar transparente.cmd" ou "Testar blur.cmd".
