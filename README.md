@@ -1,7 +1,7 @@
-# Translucent Rust 0.3.1
+# Translucent Rust 0.3.2
 
 Controlador e backend **Rust/Win32 nativos**, portátil.
-A release 0.3.1 disponibiliza Windows x64. ARM64 requer build e validação separados.
+A release 0.3.2 disponibiliza Windows x64. ARM64 requer build e validação separados.
 Usa **Rust TAP**, baseado no ExplorerTAP 2026.4, para os pincéis XAML da barra.
 O backend oficial está incluído como alternativa explícita (`--official-tap`).
 Não é um porte integral do TranslucentTB nem uma versão oficial dele.
@@ -30,7 +30,7 @@ solicita UAC e instala em `C:\Program Files\Translucent TB Rust`.
 Feche versões antigas e o TranslucentTB original antes de abrir.
 Não requer administrador. A primeira conexão pode levar até 35 segundos.
 
-### Novidades da 0.3.1
+### Novidades da 0.3.2
 
 - Backend Rust TAP adotado após teste experimental do usuário, com alternativa oficial.
 - Menus nativos e diálogo Sobre escuros e opacos; alto contraste tem prioridade.
@@ -57,7 +57,7 @@ compatibilidade com todas as builds, múltiplos monitores ou ARM64.
 - Filtros de janelas ignoradas.
 - Iniciar aberto e economia de bateria/energia.
 - Pesquisa e Visão de Tarefas **experimentais**.
-- Português, inglês e espanhol, detecção do idioma da interface do Windows,
+- Português, inglês, espanhol, hindi e outros idiomas, com detecção do idioma da interface do Windows,
   fallback para inglês e troca manual sem reiniciar.
 - Inicialização opcional com o Windows via tarefa `ONLOGON` (prioridade antes
   da lista HKCU\Run), instância única e restauração ao sair.
@@ -86,7 +86,7 @@ Use **Configuração e regras…**. O arquivo é recarregado automaticamente;
 **Recarregar configuração** também está disponível. Arquivos inválidos não
 substituem a configuração ativa.
 
-- `language`: `auto`, `pt`, `en`, `es`.
+- `language`: `auto`, `pt`, `en`, `es`, `hi` (entre outros).
 - Estados: `desktop`, `visible_window`, `maximized_window`, `start_opened`,
   `search_opened`, `task_view_opened`, `on_battery`, `battery_saver`.
 - `null` desativa um estado opcional.
@@ -146,7 +146,7 @@ mas efeitos específicos da taskbar podem não estar disponíveis.
 ## Desenvolvimento do backend Rust
 
 O componente `explorer-tap-rs` implementa hook, serviço COM e pincéis XAML em Rust.
-O app usa esse backend por padrão na 0.3.1. Build, testes isolados, limitações e a opção
+O app usa esse backend por padrão na 0.3.2. Build, testes isolados, limitações e a opção
 `--experimental-rust-tap` estão em [explorer-tap-rs/README.md](explorer-tap-rs/README.md).
 
 **GPLv3**. Consulte CREDITS.md, THIRD_PARTY.md e LICENSE.md.

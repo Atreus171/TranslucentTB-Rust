@@ -143,6 +143,7 @@ impl Menu {
             ("Polski", Language::Pl),
             ("Nederlands", Language::Nl),
             ("Türkçe", Language::Tr),
+            ("हिन्दी", Language::Hi),
         ] {
             menu.item(
                 languages,
