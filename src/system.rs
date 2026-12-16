@@ -7,6 +7,48 @@ const REPOSITORY: &str = "Atreus171/TranslucentTB-Rust";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const TASK: &str = r"\TranslucentRust";
 const CREATE_NO_WINDOW: u32 = 0x08000000;
+// Win32 error codes returned when a registry value or key is already absent.
+const ERROR_FILE_NOT_FOUND: u32 = 2;
+const ERROR_PATH_NOT_FOUND: u32 = 3;
+
+/// Removing a startup entry that does not exist is a success, not an error.
+fn registry_missing(result: u32) -> bool {
+    result == ERROR_FILE_NOT_FOUND || result == ERROR_PATH_NOT_FOUND
+}
+
+/// Previous updater/installer runs leave per-process directories in %TEMP%.
+/// Remove them once they are old enough that no updater can still be using
+/// them, so repeated updates do not accumulate several megabytes each.
+fn cleanup_stale_temp() {
+    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
+        return;
+    };
+    let now = std::time::SystemTime::now();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let directory = name.starts_with("TranslucentRust-update-")
+            || name.starts_with("TranslucentRust-setup-");
+        let launcher = name.starts_with("TranslucentRust-launch-") && name.ends_with(".cmd");
+        if !directory && !launcher {
+            continue;
+        }
+        let stale = entry
+            .metadata()
+            .and_then(|metadata| metadata.modified())
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok())
+            .is_some_and(|age| age > std::time::Duration::from_secs(3600));
+        if !stale {
+            continue;
+        }
+        if directory {
+            let _ = std::fs::remove_dir_all(entry.path());
+        } else {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
 
 pub enum UpdateResult {
     UpToDate(String),
@@ -56,6 +98,7 @@ fn download(url: &str, destination: &std::path::Path) -> Result<(), String> {
 }
 
 pub fn update() -> Result<UpdateResult, String> {
+    cleanup_stale_temp();
     // Do not use api.github.com here: unauthenticated API requests are
     // rate-limited globally. The public releases/latest redirect is stable
     // and also works on Windows installations without credentials.
@@ -255,7 +298,11 @@ pub fn set_startup(enabled: bool) -> Result<(), String> {
                 (text.len() * 2) as u32,
             )
         } else {
-            let _ = scheduler(&["/Delete", "/TN", TASK, "/F"]);
+            // Ignoring a failed task deletion would silently keep the app
+            // starting with Windows while the menu reports it is disabled.
+            if task_enabled() && !scheduler(&["/Delete", "/TN", TASK, "/F"]) {
+                return Err("Could not remove the Windows startup task".into());
+            }
             let mut key = ptr::null_mut();
             let result = RegOpenKeyExW(
                 HKEY_CURRENT_USER,
@@ -264,12 +311,21 @@ pub fn set_startup(enabled: bool) -> Result<(), String> {
                 KEY_SET_VALUE,
                 &mut key,
             );
+            if registry_missing(result) {
+                // No Run key: there is no legacy value left to remove.
+                return Ok(());
+            }
             if result != 0 {
                 return Err(format!("Registry error {result}"));
             }
             let result = RegDeleteValueW(key, crate::windows::wide("TranslucentRust").as_ptr());
             RegCloseKey(key);
-            result
+            // The value is normally absent when the ONLOGON task was used.
+            if registry_missing(result) {
+                0
+            } else {
+                result
+            }
         };
         if result == 0 {
             Ok(())
@@ -294,5 +350,12 @@ mod tests {
         for value in ["vv0.3.0", "0.3.0.1", "0.3.0-beta", "0..3", ""] {
             assert_eq!(version(value), None, "{value}");
         }
+    }
+    #[test]
+    fn absent_registry_entries_are_not_failures() {
+        assert!(registry_missing(ERROR_FILE_NOT_FOUND));
+        assert!(registry_missing(ERROR_PATH_NOT_FOUND));
+        assert!(!registry_missing(0));
+        assert!(!registry_missing(5)); // ERROR_ACCESS_DENIED
     }
 }

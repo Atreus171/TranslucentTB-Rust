@@ -2,7 +2,7 @@ use crate::config::{matches_window, Appearance, Config};
 use std::ptr;
 use std::{ffi::OsString, os::windows::ffi::OsStringExt};
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, GetLastError, BOOL, ERROR_INSUFFICIENT_BUFFER, HWND, LPARAM, RECT},
+    Foundation::{CloseHandle, GetLastError, BOOL, ERROR_INSUFFICIENT_BUFFER, HWND, LPARAM},
     Graphics::{
         Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED},
         Gdi::{MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST},
@@ -13,9 +13,8 @@ use windows_sys::Win32::{
     UI::HiDpi::GetDpiForWindow,
     UI::WindowsAndMessaging::{
         EnumWindows, FindWindowExW, GetClassNameW, GetForegroundWindow, GetWindow,
-        GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
-        GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, GWL_EXSTYLE, GW_OWNER,
-        WS_EX_TOOLWINDOW,
+        GetWindowLongPtrW, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
+        IsIconic, IsWindowVisible, IsZoomed, GWL_EXSTYLE, GW_OWNER, WS_EX_TOOLWINDOW,
     },
 };
 
@@ -56,18 +55,23 @@ pub fn class_name(hwnd: HWND) -> String {
     String::from_utf16_lossy(&class[..n.max(0) as usize])
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug)]
 pub struct Surface {
     handle: isize,
     xaml_host: isize,
     dpi: u32,
-    bounds: [i32; 4],
+}
+impl PartialEq for Surface {
+    fn eq(&self, other: &Self) -> bool {
+        // Identity and DPI are the only stable topology signals. Window bounds
+        // change with auto-hide slides and window maximize, so comparing them
+        // would discard the backend cache and reapply every brush needlessly.
+        self.handle == other.handle && self.xaml_host == other.xaml_host && self.dpi == other.dpi
+    }
 }
 pub fn surfaces(bars: &[HWND]) -> Vec<Surface> {
     bars.iter()
         .map(|&hwnd| unsafe {
-            let mut rect: RECT = std::mem::zeroed();
-            GetWindowRect(hwnd, &mut rect);
             let host = FindWindowExW(
                 hwnd,
                 ptr::null_mut(),
@@ -78,7 +82,6 @@ pub fn surfaces(bars: &[HWND]) -> Vec<Surface> {
                 handle: hwnd as isize,
                 xaml_host: host as isize,
                 dpi: GetDpiForWindow(hwnd),
-                bounds: [rect.left, rect.top, rect.right, rect.bottom],
             }
         })
         .collect()

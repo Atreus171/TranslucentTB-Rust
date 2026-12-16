@@ -310,6 +310,7 @@ impl App {
                 }
                 self.last_error.clear();
                 self.connection_failures = 0;
+                self.warned = false;
                 if let Some(ms) = backend.next_retry_ms() {
                     self.native.retry_in(ms);
                 }
@@ -486,7 +487,11 @@ fn run() -> Result<(), String> {
         settings_stamp: config::stamp(),
         config_error: String::new(),
     };
-    log("Starting Translucent Rust 0.3.3 — native Win32 / event-driven");
+    log(concat!(
+        "Starting Translucent Rust ",
+        env!("CARGO_PKG_VERSION"),
+        " — native Win32 / event-driven"
+    ));
     let result = loop {
         let mut quit = false;
         while let Some(id) = runtime::take_command() {

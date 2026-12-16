@@ -116,19 +116,22 @@ impl Backend {
                 .with_file_name(filename);
             let dll = std::fs::read(&packaged_path)
                 .map_err(|e| format!("{}: {e}", packaged_path.display()))?;
+            // Explorer keeps the loaded module mapped. Never overwrite a
+            // same-version cache file: a new release asset can contain a
+            // corrected DLL while the old one is still loaded by Explorer.
+            // A content-derived directory lets both revisions coexist. This
+            // applies to the official backend too: replacing the bundled
+            // ExplorerTAP.dll under the same "2026.4" label must not fail
+            // because Explorer still has the previous file open.
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            dll.hash(&mut hasher);
+            let digest = hasher.finish();
             let cache = if official {
-                "native/2026.4/ExplorerTAP.dll".to_owned()
+                format!("native/2026.4/{digest:016x}/ExplorerTAP.dll")
             } else {
-                // Explorer keeps the loaded module mapped. Never overwrite a
-                // same-version cache file: a new release asset can contain a
-                // corrected DLL while the old one is still loaded by Explorer.
-                // A content-derived directory lets both versions coexist.
-                let mut hasher = std::collections::hash_map::DefaultHasher::new();
-                dll.hash(&mut hasher);
                 format!(
-                    "native/rust/{}/{:016x}/ExplorerTAP.Rust.dll",
-                    env!("CARGO_PKG_VERSION"),
-                    hasher.finish()
+                    "native/rust/{}/{digest:016x}/ExplorerTAP.Rust.dll",
+                    env!("CARGO_PKG_VERSION")
                 )
             };
             // Explorer pins this module. Keep the distribution directory free

@@ -103,6 +103,25 @@ struct State {
 }
 thread_local! { static STATE: RefCell<Option<State>> = const { RefCell::new(None) }; }
 
+/// Collects every handle in the subtree rooted at `handle`, using the tracked
+/// child -> parent map. The root is always included; cycles cannot loop forever.
+fn subtree(parents: &HashMap<u64, u64>, handle: u64) -> Vec<u64> {
+    let mut pending = vec![handle];
+    let mut visited = std::collections::HashSet::new();
+    visited.insert(handle);
+    let mut index = 0;
+    while index < pending.len() {
+        let parent = pending[index];
+        index += 1;
+        for (&child, &owner) in parents {
+            if owner == parent && visited.insert(child) {
+                pending.push(child);
+            }
+        }
+    }
+    pending
+}
+
 pub(crate) fn change(diagnostics: &XamlDiagnostics, event: Change) -> i32 {
     let result = STATE.with(|cell| {
         let mut state = cell.try_borrow_mut().map_err(|_| 0x8000000eu32 as i32)?;
@@ -236,11 +255,17 @@ impl State {
                 }
             }
             Change::Remove { handle } => {
-                if let Some(frame) = self.frames.remove(&handle) {
-                    let _ = frame.restore();
+                // XAML removes an entire subtree at once (taskbar host, frame,
+                // shapes). Drop every tracked descendant too, otherwise their
+                // `parents`/`sources` entries survive and accumulate each time
+                // Explorer recreates the taskbar.
+                for id in subtree(&self.parents, handle) {
+                    if let Some(frame) = self.frames.remove(&id) {
+                        let _ = frame.restore();
+                    }
+                    self.parents.remove(&id);
+                    self.sources.remove(&id);
                 }
-                self.parents.remove(&handle);
-                self.sources.remove(&handle);
             }
         }
         Ok(())
@@ -395,4 +420,26 @@ unsafe extern "system" fn taskbar_proc(
     // Keep the host transparent. Painting BLACK_BRUSH here creates visible
     // black flashes/blocks behind the XAML surface on some Windows builds.
     DefSubclassProc(window, msg, w, l)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::subtree;
+    use std::collections::HashMap;
+
+    #[test]
+    fn subtree_includes_root_and_all_descendants() {
+        // 1 -> 2 -> {3, 4}; 5 is unrelated; 6 -> 6 is a self-cycle.
+        let parents = HashMap::from([(2, 1), (3, 2), (4, 2), (5, 9), (6, 6)]);
+        let mut ids = subtree(&parents, 1);
+        ids.sort_unstable();
+        assert_eq!(ids, vec![1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn subtree_tolerates_a_missing_root_and_cycles() {
+        let parents = HashMap::from([(6, 6)]);
+        assert_eq!(subtree(&parents, 42), vec![42]);
+        assert_eq!(subtree(&parents, 6), vec![6]);
+    }
 }

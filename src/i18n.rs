@@ -166,7 +166,8 @@ fn extra_text(language: Language, key: Text) -> Option<&'static str> {
                 "Effekt konnte nach mehreren Versuchen nicht angewendet werden. Diagnose prüfen."
             }
             Text::SaveError => "Einstellungen konnten nicht gespeichert werden.",
-            Text::Normal | Text::Credits => return None,
+            Text::Normal => "Normal",
+            Text::Credits => return None,
         },
         Language::Ko => match key {
             Text::Desktop => "바탕 화면",
@@ -207,7 +208,8 @@ fn extra_text(language: Language, key: Text) -> Option<&'static str> {
             Text::ConfigError => "설정이 잘못되었습니다. 파일은 보존되었습니다.",
             Text::NativeError => "여러 번 시도했지만 효과를 적용할 수 없습니다. 진단을 확인하세요.",
             Text::SaveError => "설정을 저장할 수 없습니다.",
-            Text::Normal | Text::Credits => return None,
+            Text::Normal => "보통",
+            Text::Credits => return None,
         },
         Language::Pl => match key {
             Text::Desktop => "Pulpit",
@@ -250,12 +252,13 @@ fn extra_text(language: Language, key: Text) -> Option<&'static str> {
                 "Nie można zastosować efektu po kilku próbach. Sprawdź diagnostykę."
             }
             Text::SaveError => "Nie można zapisać ustawień.",
-            Text::Normal | Text::Credits => return None,
+            Text::Normal => "Normalny",
+            Text::Credits => return None,
         },
         Language::Nl => match key {
             Text::Desktop => "Bureaublad",
             Text::Visible => "Zichtbaar venster",
-            Text::Maximized => "G gemaximaliseerd venster",
+            Text::Maximized => "Gemaximaliseerd venster",
             Text::Start => "Startmenu",
             Text::Search => "Zoeken (experimenteel)",
             Text::TaskView => "Taakweergave (experimenteel)",
@@ -293,7 +296,8 @@ fn extra_text(language: Language, key: Text) -> Option<&'static str> {
                 "Het effect kon na meerdere pogingen niet worden toegepast. Bekijk de diagnose."
             }
             Text::SaveError => "Instellingen konden niet worden opgeslagen.",
-            Text::Normal | Text::Credits => return None,
+            Text::Normal => "Normaal",
+            Text::Credits => return None,
         },
         Language::Tr => match key {
             Text::Desktop => "Masaüstü",
@@ -336,7 +340,8 @@ fn extra_text(language: Language, key: Text) -> Option<&'static str> {
                 "Efekt birkaç denemeden sonra uygulanamadı. Tanılamayı kontrol edin."
             }
             Text::SaveError => "Ayarlar kaydedilemedi.",
-            Text::Normal | Text::Credits => return None,
+            Text::Normal => "Normal",
+            Text::Credits => return None,
         },
         Language::Hi => match key {
             Text::Desktop => "डेस्कटॉप",
@@ -519,6 +524,10 @@ mod tests {
             Language::Uk,
         ] {
             let credits = language.text(Text::Credits);
+            assert!(
+                credits.contains(env!("CARGO_PKG_VERSION")),
+                "{language:?} credits show a stale version"
+            );
             assert!(credits.contains("https://github.com/Atreus171"));
             assert!(credits.contains("https://github.com/TranslucentTB/TranslucentTB"));
         }

@@ -176,7 +176,7 @@ Remove-Item -LiteralPath $install -Recurse -Force
             "@echo off\r\n\
              timeout /t 2 /nobreak >nul\r\n\
              start \"\" \"%SystemRoot%\\explorer.exe\" \"{}\"\r\n\
-             del \"%%~f0\"\r\n",
+             del \"%~f0\"\r\n",
             exe.display()
         ),
     )
