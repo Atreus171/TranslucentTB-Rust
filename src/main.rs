@@ -324,15 +324,8 @@ impl App {
                 // XAML tree is being replaced (monitor changes, Explorer
                 // restart, or a newly-created secondary taskbar). Retry
                 // instead of showing a fatal dialog for this transient state.
-                let transient = [
-                    "0x800401E3", // MK_E_UNAVAILABLE
-                    "0x8000000A", // E_PENDING
-                    "0x8000000E", // E_ILLEGAL_METHOD_CALL
-                    "0x80070057", // E_INVALIDARG during XAML tree transition
-                ]
-                .iter()
-                .any(|code| e.contains(code));
-                if !self.warned && (!transient || self.connection_failures >= 10) {
+                let transient = is_transient_native_error(&e);
+                if !self.warned && !transient {
                     self.warned = true;
                     message(
                         self.language,
@@ -344,6 +337,18 @@ impl App {
             }
         }
     }
+}
+
+fn is_transient_native_error(error: &str) -> bool {
+    [
+        "0x800401E3", // MK_E_UNAVAILABLE
+        "0x8000000A", // E_PENDING while the XAML tree is registering
+        "0x8000000E", // E_ILLEGAL_METHOD_CALL during tree replacement
+        "0x80070057", // E_INVALIDARG during a XAML tree transition
+        "0x800705B4", // ERROR_TIMEOUT while XAML Diagnostics starts
+    ]
+    .iter()
+    .any(|code| error.contains(code))
 }
 fn open_file(name: &str) -> Result<(), String> {
     std::process::Command::new("notepad.exe")
@@ -525,5 +530,24 @@ fn main() {
             std::process::exit(1);
         }
         message(Language::Auto, &e, true);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_transient_native_error;
+
+    #[test]
+    fn xaml_startup_errors_are_retried_without_a_fatal_dialog() {
+        for error in [
+            "Set XAML brush: HRESULT 0x8000000A",
+            "Initialize XAML Diagnostics: HRESULT 0x800705B4",
+            "Set XAML brush: HRESULT 0x80070057",
+        ] {
+            assert!(is_transient_native_error(error), "{error}");
+        }
+        assert!(!is_transient_native_error(
+            "Set XAML border: HRESULT 0x80004005"
+        ));
     }
 }
