@@ -85,13 +85,18 @@ fn main() -> Result<(), String> {
     // before replacing files in Program Files. The process name is specific
     // to this application, so this also closes copies installed in an older
     // location.
-    let _ = Command::new(extracted.join("Translucent TB Rust.exe")).arg("--shutdown").status();
+    // Ask the old instance to exit, but never wait on a GUI process that may
+    // be stuck in Explorer/XAML teardown.
+    let _ = Command::new(extracted.join("Translucent TB Rust.exe"))
+        .arg("--shutdown")
+        .spawn();
     run_powershell(
         "$ErrorActionPreference='Stop'; $session=(Get-Process -Id $PID).SessionId; \
-         Get-Process -Name 'Translucent TB Rust','Translucent TB Rust Experimental' -ErrorAction SilentlyContinue | \
-         Where-Object { $_.SessionId -eq $session } | ForEach-Object { \
-         if (!$_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force; \
-         if (!$_.WaitForExit(5000)) { throw 'Application did not close' } } }",
+         Get-CimInstance Win32_Process | Where-Object { \
+         $_.Name -in @('Translucent TB Rust.exe','Translucent TB Rust Experimental.exe') -and \
+         (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).SessionId -eq $session } | \
+         ForEach-Object { Invoke-CimMethod -InputObject $_ -MethodName Terminate | Out-Null }; \
+         Start-Sleep -Milliseconds 1000",
     )?;
     let install_text = quote(&install);
     run_powershell(&format!(
@@ -156,10 +161,27 @@ Remove-Item -LiteralPath $install -Recurse -Force
          New-ItemProperty -Path $key -Name UninstallString -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"'+'{}'+'\"') -Force | Out-Null",
         quote(&exe), quote(&uninstall),
     ))?;
-    // The installer is elevated for Program Files. Launch the application
-    // through the existing Explorer process so it keeps normal user
-    // integrity; ExplorerTAP must match explorer.exe's integrity level.
-    let _ = Command::new("explorer.exe").arg(&exe).spawn();
+    // The installer is elevated for Program Files. Launch through Explorer
+    // after a short delay so Explorer can finish unloading the old TAP DLL.
+    // This also keeps the app at the user's integrity level.
+    let launcher = env::temp_dir().join(format!(
+        "TranslucentRust-launch-{}.cmd",
+        std::process::id()
+    ));
+    fs::write(
+        &launcher,
+        format!(
+            "@echo off\r\n\
+             timeout /t 2 /nobreak >nul\r\n\
+             start \"\" explorer.exe \"{}\"\r\n\
+             del \"%%~f0\"\r\n",
+            exe.display()
+        ),
+    )
+    .map_err(|e| e.to_string())?;
+    let _ = Command::new("cmd.exe")
+        .args(["/D", "/C", &launcher.to_string_lossy()])
+        .spawn();
     let _ = fs::remove_dir_all(temp);
     Ok(())
 }
