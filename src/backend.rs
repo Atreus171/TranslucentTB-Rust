@@ -4,6 +4,7 @@ use crate::config::{Appearance, Mode};
 use std::{
     collections::HashMap,
     ffi::c_void,
+    hash::{Hash, Hasher},
     ptr,
     time::{Duration, Instant},
 };
@@ -105,26 +106,34 @@ impl Backend {
             let apartment = Apartment;
             let experimental = experimental();
             let official = std::env::args_os().any(|a| a == "--official-tap");
-            let (filename, cache) = if official {
-                ("ExplorerTAP.dll", "native/2026.4/ExplorerTAP.dll")
+            let filename = if official {
+                "ExplorerTAP.dll"
             } else {
-                (
-                    "ExplorerTAP.Rust.dll",
-                    concat!(
-                        "native/rust/",
-                        env!("CARGO_PKG_VERSION"),
-                        "/ExplorerTAP.Rust.dll"
-                    ),
-                )
+                "ExplorerTAP.Rust.dll"
             };
             let packaged_path = std::env::current_exe()
                 .map_err(|e| e.to_string())?
                 .with_file_name(filename);
-            // Explorer pins this module. Keep the distribution directory free
-            // so later builds can replace its DLL without killing Explorer.
-            let path = crate::config::path(cache);
             let dll = std::fs::read(&packaged_path)
                 .map_err(|e| format!("{}: {e}", packaged_path.display()))?;
+            let cache = if official {
+                "native/2026.4/ExplorerTAP.dll".to_owned()
+            } else {
+                // Explorer keeps the loaded module mapped. Never overwrite a
+                // same-version cache file: a new release asset can contain a
+                // corrected DLL while the old one is still loaded by Explorer.
+                // A content-derived directory lets both versions coexist.
+                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                dll.hash(&mut hasher);
+                format!(
+                    "native/rust/{}/{:016x}/ExplorerTAP.Rust.dll",
+                    env!("CARGO_PKG_VERSION"),
+                    hasher.finish()
+                )
+            };
+            // Explorer pins this module. Keep the distribution directory free
+            // so later builds can replace its DLL without killing Explorer.
+            let path = crate::config::path(&cache);
             std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
             if std::fs::read(&path).ok().as_deref() != Some(dll.as_slice()) {
                 std::fs::write(&path, &dll).map_err(|e| {
