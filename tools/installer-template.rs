@@ -1,9 +1,11 @@
 use std::{
     env,
+    ffi::c_void,
     fs,
     path::{Path, PathBuf},
+    ptr,
     process::Command,
-    os::windows::process::CommandExt,
+    os::windows::ffi::OsStrExt,
     thread,
     time::Duration,
 };
@@ -11,6 +13,171 @@ use std::{
 const PACKAGE: &[u8] = include_bytes!("__PACKAGE_PATH__");
 const VERSION: &str = "__APP_VERSION__";
 const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+type RawHandle = *mut c_void;
+type RawHwnd = *mut c_void;
+
+#[repr(C)]
+struct StartupInfo {
+    cb: u32,
+    reserved: *mut u16,
+    desktop: *mut u16,
+    title: *mut u16,
+    x: u32,
+    y: u32,
+    x_size: u32,
+    y_size: u32,
+    x_count_chars: u32,
+    y_count_chars: u32,
+    fill_attribute: u32,
+    flags: u32,
+    show_window: u16,
+    reserved2: u16,
+    reserved2_ptr: *mut u8,
+    stdin: RawHandle,
+    stdout: RawHandle,
+    stderr: RawHandle,
+}
+
+#[repr(C)]
+struct ProcessInfo {
+    process: RawHandle,
+    thread: RawHandle,
+    process_id: u32,
+    thread_id: u32,
+}
+
+#[link(name = "user32")]
+extern "system" {
+    fn GetShellWindow() -> RawHwnd;
+    fn GetWindowThreadProcessId(window: RawHwnd, process_id: *mut u32) -> u32;
+}
+
+#[link(name = "kernel32")]
+extern "system" {
+    fn OpenProcess(access: u32, inherit_handle: i32, process_id: u32) -> RawHandle;
+    fn CloseHandle(handle: RawHandle) -> i32;
+}
+
+#[link(name = "advapi32")]
+extern "system" {
+    fn OpenProcessToken(process: RawHandle, access: u32, token: *mut RawHandle) -> i32;
+    fn DuplicateTokenEx(
+        existing_token: RawHandle,
+        access: u32,
+        attributes: *mut c_void,
+        impersonation_level: u32,
+        token_type: u32,
+        new_token: *mut RawHandle,
+    ) -> i32;
+    fn CreateProcessAsUserW(
+        token: RawHandle,
+        application_name: *const u16,
+        command_line: *mut u16,
+        process_attributes: *mut c_void,
+        thread_attributes: *mut c_void,
+        inherit_handles: i32,
+        creation_flags: u32,
+        environment: *mut c_void,
+        current_directory: *const u16,
+        startup_info: *mut StartupInfo,
+        process_info: *mut ProcessInfo,
+    ) -> i32;
+    fn CreateProcessWithTokenW(
+        token: RawHandle,
+        logon_flags: u32,
+        application_name: *const u16,
+        command_line: *mut u16,
+        creation_flags: u32,
+        environment: *mut c_void,
+        current_directory: *const u16,
+        startup_info: *mut StartupInfo,
+        process_info: *mut ProcessInfo,
+    ) -> i32;
+}
+
+/// Starts the installed app using the existing Explorer user's token.
+/// This is reliable from an elevated installer and avoids inheriting UAC
+/// elevation from the installer process.
+fn launch_unelevated(exe: &Path, working_directory: &Path) -> bool {
+    unsafe {
+        let shell = GetShellWindow();
+        if shell.is_null() {
+            return false;
+        }
+        let mut pid = 0;
+        if GetWindowThreadProcessId(shell, &mut pid) == 0 {
+            return false;
+        }
+        let explorer = OpenProcess(0x1000, 0, pid);
+        if explorer.is_null() {
+            return false;
+        }
+        let mut source_token = ptr::null_mut();
+        let opened = OpenProcessToken(explorer, 0x0002 | 0x0008 | 0x0001, &mut source_token) != 0;
+        CloseHandle(explorer);
+        if !opened {
+            return false;
+        }
+        let mut token = ptr::null_mut();
+        let duplicated = DuplicateTokenEx(
+            source_token,
+            0x02000000 | 0x0002 | 0x0001 | 0x0008,
+            ptr::null_mut(),
+            2,
+            1,
+            &mut token,
+        ) != 0;
+        CloseHandle(source_token);
+        if !duplicated {
+            return false;
+        }
+        let application = wide(exe);
+        let directory = wide(working_directory);
+        let mut startup: StartupInfo = std::mem::zeroed();
+        startup.cb = std::mem::size_of::<StartupInfo>() as u32;
+        let mut info: ProcessInfo = std::mem::zeroed();
+        let mut created = CreateProcessAsUserW(
+            token,
+            application.as_ptr(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            0,
+            0x00000400 | CREATE_NO_WINDOW,
+            ptr::null_mut(),
+            directory.as_ptr(),
+            &mut startup,
+            &mut info,
+        ) != 0;
+        if !created {
+            created = CreateProcessWithTokenW(
+                token,
+                0,
+                application.as_ptr(),
+                ptr::null_mut(),
+                0x00000400 | CREATE_NO_WINDOW,
+                ptr::null_mut(),
+                directory.as_ptr(),
+                &mut startup,
+                &mut info,
+            ) != 0;
+        }
+        if created {
+            CloseHandle(info.thread);
+            CloseHandle(info.process);
+        }
+        CloseHandle(token);
+        created
+    }
+}
+
+fn wide(path: &Path) -> Vec<u16> {
+    path.as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect()
+}
 
 fn quote(value: &Path) -> String {
     value.to_string_lossy().replace('\'', "''")
@@ -163,34 +330,14 @@ Remove-Item -LiteralPath $install -Recurse -Force
          New-ItemProperty -Path $key -Name UninstallString -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"'+'{}'+'\"') -Force | Out-Null",
         quote(&exe), quote(&uninstall),
     ))?;
-    // The installer is elevated for Program Files. Launch through Explorer
-    // after a short delay so Explorer can finish unloading the old TAP DLL.
-    // This also keeps the app at the user's integrity level.
-    let launcher = env::temp_dir().join(format!(
-        "TranslucentRust-launch-{}.cmd",
-        std::process::id()
-    ));
-    fs::write(
-        &launcher,
-        format!(
-            "@echo off\r\n\
-             timeout /t 2 /nobreak >nul\r\n\
-             powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \
-             \"$s=New-Object -ComObject Shell.Application; $s.ShellExecute('{}')\"\r\n\
-             del \"%~f0\"\r\n",
-            exe.display()
-        ),
-    )
-    .map_err(|e| e.to_string())?;
-    let _ = Command::new("cmd.exe")
-        .creation_flags(CREATE_NO_WINDOW)
-        .args([
-            "/D",
-            "/C",
-            "call",
-            &format!("\"{}\"", launcher.display()),
-        ])
-        .spawn();
+    // The installer is elevated for Program Files. Wait for Explorer to
+    // release the old TAP DLL, then create the app directly with Explorer's
+    // normal user token. This avoids every fragile cmd/PowerShell/task
+    // scheduler quoting path and guarantees no elevation inheritance.
+    thread::sleep(Duration::from_secs(2));
+    if !launch_unelevated(&exe, &install) {
+        return Err("Não foi possível iniciar o aplicativo instalado sem elevação.".into());
+    }
     let _ = fs::remove_dir_all(temp);
     Ok(())
 }
