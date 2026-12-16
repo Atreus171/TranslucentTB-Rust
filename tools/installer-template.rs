@@ -175,7 +175,8 @@ Remove-Item -LiteralPath $install -Recurse -Force
         format!(
             "@echo off\r\n\
              timeout /t 2 /nobreak >nul\r\n\
-             \"%SystemRoot%\\explorer.exe\" \"{}\"\r\n\
+             powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \
+             \"$s=New-Object -ComObject Shell.Application; $s.ShellExecute('{}')\"\r\n\
              del \"%~f0\"\r\n",
             exe.display()
         ),
