@@ -7,7 +7,11 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::*,
 };
 
-pub(crate) const SERVER_CLASS: &str = concat!("TranslucentRust.TAP.", env!("CARGO_PKG_VERSION"));
+// Bump the transport identity when the in-process implementation changes.
+// This prevents a new controller from sending requests to an older DLL that
+// is still mapped inside Explorer.
+pub(crate) const SERVER_CLASS: &str =
+    concat!("TranslucentRust.TAP.", env!("CARGO_PKG_VERSION"), ".2");
 pub(crate) const MAGIC: usize = 0x54544252;
 pub(crate) const SET: u32 = 1;
 pub(crate) const BLUR: u32 = 2;
