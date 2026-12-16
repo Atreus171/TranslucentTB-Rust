@@ -3,12 +3,14 @@ use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
+    os::windows::process::CommandExt,
     thread,
     time::Duration,
 };
 
 const PACKAGE: &[u8] = include_bytes!("__PACKAGE_PATH__");
 const VERSION: &str = "__APP_VERSION__";
+const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 fn quote(value: &Path) -> String {
     value.to_string_lossy().replace('\'', "''")
@@ -173,14 +175,20 @@ Remove-Item -LiteralPath $install -Recurse -Force
         format!(
             "@echo off\r\n\
              timeout /t 2 /nobreak >nul\r\n\
-             start \"\" explorer.exe \"{}\"\r\n\
+             start \"\" \"%SystemRoot%\\explorer.exe\" \"{}\"\r\n\
              del \"%%~f0\"\r\n",
             exe.display()
         ),
     )
     .map_err(|e| e.to_string())?;
     let _ = Command::new("cmd.exe")
-        .args(["/D", "/C", &launcher.to_string_lossy()])
+        .creation_flags(CREATE_NO_WINDOW)
+        .args([
+            "/D",
+            "/C",
+            "call",
+            &format!("\"{}\"", launcher.display()),
+        ])
         .spawn();
     let _ = fs::remove_dir_all(temp);
     Ok(())
