@@ -7,7 +7,10 @@ use windows_sys::{
         Foundation::HWND,
         Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST},
         System::{
-            Com::{CoCreateInstance, CLSCTX_INPROC_SERVER},
+            Com::{
+                CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
+                COINIT_APARTMENTTHREADED,
+            },
             Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS},
         },
         UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow, IsWindowVisible},
@@ -54,9 +57,22 @@ pub struct ShellState {
     search: crate::coordinator::Slot,
     find_in_start: crate::coordinator::Slot,
     task_view: crate::coordinator::Slot,
+    _apartment: Option<Apartment>,
+}
+struct Apartment;
+impl Drop for Apartment {
+    fn drop(&mut self) {
+        unsafe {
+            CoUninitialize();
+        }
+    }
 }
 impl Default for ShellState {
     fn default() -> Self {
+        let apartment = unsafe {
+            (CoInitializeEx(ptr::null_mut(), COINIT_APARTMENTTHREADED as u32) >= 0)
+                .then_some(Apartment)
+        };
         Self {
             visibility: ptr::null_mut(),
             attempted: false,
@@ -64,6 +80,7 @@ impl Default for ShellState {
             search: crate::coordinator::Slot::default(),
             find_in_start: crate::coordinator::Slot::default(),
             task_view: crate::coordinator::Slot::default(),
+            _apartment: apartment,
         }
     }
 }

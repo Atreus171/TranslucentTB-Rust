@@ -294,13 +294,10 @@ fn resolve<'a>(
             foreground_window = Some(window);
         }
     }
-    let selected = if config.maximized_window.is_some() {
-        maximized
-    } else {
-        None
-    }
-    .or(foreground_window);
-    if let Some(window) = selected {
+    // A matching foreground rule has priority over dynamic window states.
+    // Otherwise enabling `maximized_window` could hide a rule for the active
+    // application whenever another maximized window existed on the monitor.
+    if let Some(window) = foreground_window {
         if let Some(rule) = config.process_rules.iter().find(|rule| {
             matches_window(
                 &rule.process_name,
@@ -311,10 +308,22 @@ fn resolve<'a>(
                 &window.title,
             )
         }) {
-            if window.handle != foreground {
-                if let Some(ref a) = rule.inactive {
-                    return a;
-                }
+            return &rule.appearance;
+        }
+    }
+    if let Some(window) = maximized {
+        if let Some(rule) = config.process_rules.iter().find(|rule| {
+            matches_window(
+                &rule.process_name,
+                rule.window_class.as_deref(),
+                rule.window_title.as_deref(),
+                &window.process,
+                &window.class,
+                &window.title,
+            )
+        }) {
+            if let Some(ref a) = rule.inactive {
+                return a;
             }
             return &rule.appearance;
         }
@@ -437,6 +446,46 @@ mod tests {
         assert_eq!(
             resolve(&config, 1, 7, &windows, Status::default()).accent,
             Mode::Blur
+        );
+    }
+    #[test]
+    fn foreground_rule_wins_over_another_maximized_window() {
+        let config = Config {
+            maximized_window: Some(Appearance {
+                accent: Mode::Acrylic,
+                ..Appearance::default()
+            }),
+            process_rules: vec![crate::config::Rule {
+                process_name: "editor.exe".into(),
+                appearance: Appearance {
+                    accent: Mode::Opaque,
+                    ..Appearance::default()
+                },
+                ..Default::default()
+            }],
+            ..Config::default()
+        };
+        let windows = vec![
+            WindowInfo {
+                handle: 7,
+                monitor: 1,
+                maximized: false,
+                process: "editor.exe".into(),
+                class: String::new(),
+                title: String::new(),
+            },
+            WindowInfo {
+                handle: 9,
+                monitor: 1,
+                maximized: true,
+                process: "other.exe".into(),
+                class: String::new(),
+                title: String::new(),
+            },
+        ];
+        assert_eq!(
+            resolve(&config, 1, 7, &windows, Status::default()).accent,
+            Mode::Opaque
         );
     }
     #[test]

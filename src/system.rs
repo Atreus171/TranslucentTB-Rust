@@ -1,6 +1,11 @@
-use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::ptr;
+use std::{
+    ffi::c_void,
+    os::windows::{ffi::OsStrExt, process::CommandExt},
+    path::Path,
+};
+use windows_sys::Win32::Foundation::GetLastError;
 use windows_sys::Win32::System::Registry::*;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const REPOSITORY: &str = "Atreus171/TranslucentTB-Rust";
@@ -10,6 +15,173 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 // Win32 error codes returned when a registry value or key is already absent.
 const ERROR_FILE_NOT_FOUND: u32 = 2;
 const ERROR_PATH_NOT_FOUND: u32 = 3;
+
+type RawHandle = *mut c_void;
+type RawHwnd = *mut c_void;
+#[repr(C)]
+struct StartupInfo {
+    cb: u32,
+    reserved: *mut u16,
+    desktop: *mut u16,
+    title: *mut u16,
+    x: u32,
+    y: u32,
+    x_size: u32,
+    y_size: u32,
+    x_count_chars: u32,
+    y_count_chars: u32,
+    fill_attribute: u32,
+    flags: u32,
+    show_window: u16,
+    reserved2: u16,
+    reserved2_ptr: *mut u8,
+    stdin: RawHandle,
+    stdout: RawHandle,
+    stderr: RawHandle,
+}
+#[repr(C)]
+struct ProcessInfo {
+    process: RawHandle,
+    thread: RawHandle,
+    process_id: u32,
+    thread_id: u32,
+}
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn GetShellWindow() -> RawHwnd;
+    fn GetWindowThreadProcessId(window: RawHwnd, process_id: *mut u32) -> u32;
+}
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn OpenProcess(access: u32, inherit_handle: i32, process_id: u32) -> RawHandle;
+    fn CloseHandle(handle: RawHandle) -> i32;
+}
+#[link(name = "advapi32")]
+unsafe extern "system" {
+    fn OpenProcessToken(process: RawHandle, access: u32, token: *mut RawHandle) -> i32;
+    fn DuplicateTokenEx(
+        existing_token: RawHandle,
+        access: u32,
+        attributes: *mut c_void,
+        impersonation_level: u32,
+        token_type: u32,
+        new_token: *mut RawHandle,
+    ) -> i32;
+    fn CreateProcessAsUserW(
+        token: RawHandle,
+        application_name: *const u16,
+        command_line: *mut u16,
+        process_attributes: *mut c_void,
+        thread_attributes: *mut c_void,
+        inherit_handles: i32,
+        creation_flags: u32,
+        environment: *mut c_void,
+        current_directory: *const u16,
+        startup_info: *mut StartupInfo,
+        process_info: *mut ProcessInfo,
+    ) -> i32;
+    fn CreateProcessWithTokenW(
+        token: RawHandle,
+        logon_flags: u32,
+        application_name: *const u16,
+        command_line: *mut u16,
+        creation_flags: u32,
+        environment: *mut c_void,
+        current_directory: *const u16,
+        startup_info: *mut StartupInfo,
+        process_info: *mut ProcessInfo,
+    ) -> i32;
+}
+
+/// Starts an executable with the interactive Explorer user's token. This is
+/// used by the elevated updater so the relaunched app does not inherit UAC.
+pub fn launch_unelevated(exe: &Path) -> Result<(), String> {
+    unsafe {
+        let shell = GetShellWindow();
+        if shell.is_null() {
+            return Err("Explorer shell window not found".into());
+        }
+        let mut pid = 0;
+        if GetWindowThreadProcessId(shell, &mut pid) == 0 {
+            return Err(format!("Could not identify Explorer: {}", GetLastError()));
+        }
+        let explorer = OpenProcess(0x1000, 0, pid);
+        if explorer.is_null() {
+            return Err(format!("Could not open Explorer: {}", GetLastError()));
+        }
+        let mut source_token = ptr::null_mut();
+        let opened = OpenProcessToken(explorer, 0x0001 | 0x0002 | 0x0008, &mut source_token) != 0;
+        CloseHandle(explorer);
+        if !opened {
+            return Err(format!("Could not open Explorer token: {}", GetLastError()));
+        }
+        let mut token = ptr::null_mut();
+        let duplicated = DuplicateTokenEx(
+            source_token,
+            0x02000000 | 0x0001 | 0x0002 | 0x0008,
+            ptr::null_mut(),
+            2,
+            1,
+            &mut token,
+        ) != 0;
+        CloseHandle(source_token);
+        if !duplicated {
+            return Err(format!(
+                "Could not duplicate Explorer token: {}",
+                GetLastError()
+            ));
+        }
+        let application: Vec<u16> = exe
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let directory = exe.parent().unwrap_or_else(|| Path::new("."));
+        let directory: Vec<u16> = directory
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let mut startup: StartupInfo = std::mem::zeroed();
+        startup.cb = std::mem::size_of::<StartupInfo>() as u32;
+        let mut info: ProcessInfo = std::mem::zeroed();
+        let flags = 0x00000400 | CREATE_NO_WINDOW;
+        let mut created = CreateProcessAsUserW(
+            token,
+            application.as_ptr(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            0,
+            flags,
+            ptr::null_mut(),
+            directory.as_ptr(),
+            &mut startup,
+            &mut info,
+        ) != 0;
+        if !created {
+            created = CreateProcessWithTokenW(
+                token,
+                0,
+                application.as_ptr(),
+                ptr::null_mut(),
+                flags,
+                ptr::null_mut(),
+                directory.as_ptr(),
+                &mut startup,
+                &mut info,
+            ) != 0;
+        }
+        let error = GetLastError();
+        CloseHandle(token);
+        if !created {
+            return Err(format!("Could not launch unelevated app: {error}"));
+        }
+        CloseHandle(info.thread);
+        CloseHandle(info.process);
+        Ok(())
+    }
+}
 
 /// Removing a startup entry that does not exist is a success, not an error.
 fn registry_missing(result: u32) -> bool {
@@ -193,8 +365,8 @@ pub fn update() -> Result<UpdateResult, String> {
            powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"$install='{}'; $exe=Join-Path $install 'Translucent TB Rust.exe'; Get-CimInstance Win32_Process | Where-Object {{ $_.ExecutablePath -eq $exe }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}; Get-ChildItem -LiteralPath $install -Force -Recurse | ForEach-Object {{ $_.IsReadOnly=$false }}\"\r\n\
            robocopy \"{}\" \"{}\" /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n\
           if errorlevel 8 (echo Update failed. Package preserved in \"{}\". & exit /b 1)\r\n\
-          rem Start through Explorer so an elevated update does not elevate the app.\r\n\
-          start \"\" explorer.exe \"{}\"\r\n\
+           rem Ask the installed executable to relaunch itself with Explorer's user token.\r\n\
+           start \"\" /wait \"{}\" --relaunch-unelevated\r\n\
          del \"%~f0\"\r\n",
          install.display(),
          extract.display(),

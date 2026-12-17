@@ -360,6 +360,10 @@ fn open_file(name: &str) -> Result<(), String> {
 }
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--relaunch-unelevated") {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        return system::launch_unelevated(&exe);
+    }
     if args.iter().any(|a| a == "--about") {
         return about::show(ptr::null_mut(), Language::Auto);
     }

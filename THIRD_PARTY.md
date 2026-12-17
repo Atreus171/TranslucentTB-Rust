@@ -26,7 +26,7 @@ O conjunto é distribuído sob GPLv3; veja LICENSE.md.
 Créditos detalhados e atribuição do logo fornecido pelo usuário estão em CREDITS.md.
 As dependências Rust e suas licenças constam em Cargo.lock e no registro crates.io.
 
-## ExplorerTAP.Rust.dll — Rust TAP 0.3.1
+## ExplorerTAP.Rust.dll — Rust TAP 0.3.3
 
 Código em `explorer-tap-rs`, derivado do ExplorerTAP 2026.4, sob GPL-3.0-only.
 Incluído em `TranslucentRust-source.zip`, junto ao controlador.
