@@ -206,6 +206,13 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
             debounce(TOPOLOGY | STATE);
             0
         }
+        WM_DEVICECHANGE => {
+            // A newly connected monitor can create its taskbar after the
+            // display-change message. Re-enumerate bars immediately instead
+            // of waiting for the periodic watchdog.
+            debounce(TOPOLOGY | STATE);
+            1
+        }
         WM_THEMECHANGED | WM_DWMCOMPOSITIONCHANGED => {
             if msg == WM_THEMECHANGED {
                 crate::theme::refresh();
@@ -322,7 +329,10 @@ impl Runtime {
             tray.szTip[..tip.len()].copy_from_slice(&tip);
             // Shell may not yet be ready; the watchdog retries.
             Shell_NotifyIconW(NIM_ADD, &tray);
-            SetTimer(hwnd, GUARD, 10_000, None);
+            // Keep a short topology safety net in addition to WinEvent and
+            // display notifications. Some Explorer/taskbar transitions do
+            // not emit a notification visible to an out-of-context hook.
+            SetTimer(hwnd, GUARD, 1_000, None);
             let power = [&BATTERY_GUID, &ENERGY_GUID, &AC_SOURCE_GUID]
                 .into_iter()
                 .map(|guid| {
@@ -353,7 +363,7 @@ impl Runtime {
                 }
             }
             if hooks.len() != ranges.len() {
-                crate::log("Some WinEvent hooks unavailable; 10s recovery watchdog remains active");
+                crate::log("Some WinEvent hooks unavailable; 1s recovery watchdog remains active");
             }
             request(TOPOLOGY | STATE);
             let directory = crate::config::path("");

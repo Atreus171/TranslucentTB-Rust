@@ -281,7 +281,10 @@ impl App {
             }
         }
         if self.bars.is_empty() {
-            self.native.retry_in(1500);
+            // Explorer may start after the ONLOGON task. Retry quickly while
+            // its taskbar does not exist yet; once it appears, WinEvent and
+            // display notifications take over.
+            self.native.retry_in(250);
             return;
         }
         let shell = self.shell.status(&self.config);
