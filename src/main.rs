@@ -249,7 +249,7 @@ impl App {
         self.refreshes += 1;
         if flags & runtime::RESYNC != 0 {
             if let Some(backend) = self.backend.as_mut() {
-                backend.invalidate();
+                backend.resync();
             }
         }
         runtime::dynamic(

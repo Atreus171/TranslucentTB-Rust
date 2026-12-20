@@ -85,6 +85,14 @@ impl Backend {
     pub fn invalidate(&mut self) {
         self.applied.clear();
     }
+    /// Reconnect to Explorer after its XAML tree was rebuilt. The process can
+    /// keep the same PID while the taskbar visual tree and diagnostics service
+    /// are replaced during monitor hot-plug/reconnect.
+    pub fn resync(&mut self) {
+        unsafe {
+            self.disconnect();
+        }
+    }
     pub fn next_retry_ms(&self) -> Option<u32> {
         self.applied
             .values()
