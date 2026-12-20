@@ -284,6 +284,13 @@ pub fn update() -> Result<UpdateResult, String> {
     // Do not use api.github.com here: unauthenticated API requests are
     // rate-limited globally. The public releases/latest redirect is stable
     // and also works on Windows installations without credentials.
+    let latest_url = format!(
+        "https://github.com/{REPOSITORY}/releases/latest?cache={}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs()
+    );
     let output = Command::new("curl.exe")
         .args([
             "-fLsS",
@@ -299,7 +306,7 @@ pub fn update() -> Result<UpdateResult, String> {
             "NUL",
             "-w",
             "%{url_effective}",
-            &format!("https://github.com/{REPOSITORY}/releases/latest"),
+            &latest_url,
         ])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
