@@ -132,13 +132,13 @@ unsafe extern "system" fn on_event(
                 | "Shell_SecondaryTrayWnd"
                 | "Windows.UI.Composition.DesktopWindowContentBridge"
         ) {
-            debounce(TOPOLOGY | STATE);
+            debounce(TOPOLOGY | STATE | RESYNC);
             return;
         }
     } else if event == EVENT_OBJECT_DESTROY
         && BARS.with(|bars| bars.borrow().contains(&(hwnd as isize)))
     {
-        debounce(TOPOLOGY | STATE);
+        debounce(TOPOLOGY | STATE | RESYNC);
         return;
     }
     if DYNAMIC.load(Ordering::Relaxed) {
@@ -203,14 +203,14 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
                 crate::theme::refresh();
                 crate::theme::apply_window(hwnd);
             }
-            debounce(TOPOLOGY | STATE);
+            debounce(TOPOLOGY | STATE | RESYNC);
             0
         }
         WM_DEVICECHANGE => {
             // A newly connected monitor can create its taskbar after the
             // display-change message. Re-enumerate bars immediately instead
             // of waiting for the periodic watchdog.
-            debounce(TOPOLOGY | STATE);
+            debounce(TOPOLOGY | STATE | RESYNC);
             1
         }
         WM_THEMECHANGED | WM_DWMCOMPOSITIONCHANGED => {
