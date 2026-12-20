@@ -248,11 +248,13 @@ fn download(url: &str, destination: &std::path::Path) -> Result<(), String> {
         .args([
             "-fL",
             "--retry",
+            "4",
+            "--retry-delay",
             "2",
             "--connect-timeout",
-            "10",
+            "20",
             "--max-time",
-            "120",
+            "300",
             "-H",
             "User-Agent: Translucent-TB-Rust",
             "-o",
@@ -265,7 +267,15 @@ fn download(url: &str, destination: &std::path::Path) -> Result<(), String> {
     if output.status.success() {
         Ok(())
     } else {
-        Err(format!("Download failed with status {}", output.status))
+        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        if detail.is_empty() {
+            Err(format!("Download failed with status {}", output.status))
+        } else {
+            Err(format!(
+                "Download failed with status {}: {detail}",
+                output.status
+            ))
+        }
     }
 }
 
@@ -277,10 +287,14 @@ pub fn update() -> Result<UpdateResult, String> {
     let output = Command::new("curl.exe")
         .args([
             "-fLsS",
+            "--retry",
+            "4",
+            "--retry-delay",
+            "2",
             "--connect-timeout",
-            "10",
-            "--max-time",
             "20",
+            "--max-time",
+            "60",
             "-o",
             "NUL",
             "-w",
@@ -291,7 +305,14 @@ pub fn update() -> Result<UpdateResult, String> {
         .output()
         .map_err(|e| format!("curl.exe: {e}"))?;
     if !output.status.success() {
-        return Err(format!("GitHub returned status {}", output.status));
+        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        if detail.is_empty() {
+            return Err(format!("GitHub returned status {}", output.status));
+        }
+        return Err(format!(
+            "GitHub returned status {}: {detail}",
+            output.status
+        ));
     }
     let effective_url = String::from_utf8_lossy(&output.stdout);
     let tag = effective_url

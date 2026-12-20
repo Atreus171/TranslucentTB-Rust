@@ -1,7 +1,7 @@
 # explorer-tap-rs
 
 Reimplementação Rust do componente ExplorerTAP 2026.4, adotada como padrão na
-release 0.3.4 após teste experimental confirmado pelo usuário.
+release 0.3.5 após teste experimental confirmado pelo usuário.
 A alternativa oficial permanece disponível com `--official-tap`.
 
 ## Estado
@@ -81,7 +81,7 @@ fontes: coloque a DLL experimental ao lado do EXE e use
 O argumento `--self-check --experimental-rust-tap` apenas carrega a DLL e
 verifica o export; **não** testa a injeção.
 
-Sem a opção experimental, a 0.3.4 carrega `ExplorerTAP.Rust.dll`.
+Sem a opção experimental, a 0.3.5 carrega `ExplorerTAP.Rust.dll`.
 Use `--official-tap` para escolher `ExplorerTAP.dll` oficial explicitamente.
 Não execute dois controladores simultaneamente. Para testes end-to-end, prefira
 uma VM/sessão limpa: DLLs XAML ficam presas no processo Explorer até ele terminar.
