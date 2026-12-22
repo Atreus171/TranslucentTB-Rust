@@ -4,11 +4,12 @@ use crate::{
     transport,
 };
 use std::{
-    cell::Cell,
+    collections::HashSet,
     ffi::{c_void, OsString},
     os::windows::ffi::OsStringExt,
     path::PathBuf,
     ptr,
+    sync::{Mutex, OnceLock},
 };
 use windows_sys::{
     core::GUID,
@@ -20,17 +21,31 @@ use windows_sys::{
                 GET_MODULE_HANDLE_EX_FLAG_PIN,
             },
             Threading::{
-                CreateEventW, GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW,
-                SetEvent, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
+                CreateEventW, GetCurrentProcessId, GetCurrentThreadId, OpenProcess,
+                QueryFullProcessImageNameW, SetEvent, WaitForSingleObject,
+                PROCESS_QUERY_LIMITED_INFORMATION,
             },
         },
         UI::WindowsAndMessaging::*,
     },
 };
-thread_local! {
-    // A separate XAML diagnostics server is required for each Explorer UI
-    // thread. A global flag incorrectly skipped bootstrap for secondary bars.
-    static STARTED: Cell<bool> = const { Cell::new(false) };
+// A separate XAML diagnostics server is required for each Explorer UI thread.
+// Keep the set process-wide so a failed asynchronous bootstrap can be retried
+// after the hook is installed again.
+static STARTED: OnceLock<Mutex<HashSet<u32>>> = OnceLock::new();
+fn mark_started(thread: u32) -> bool {
+    STARTED
+        .get_or_init(|| Mutex::new(HashSet::new()))
+        .lock()
+        .map(|mut started| started.insert(thread))
+        .unwrap_or(false)
+}
+fn clear_started(thread: u32) {
+    if let Some(started) = STARTED.get() {
+        if let Ok(mut started) = started.lock() {
+            started.remove(&thread);
+        }
+    }
 }
 struct Handle(HANDLE);
 impl Drop for Handle {
@@ -117,15 +132,8 @@ pub(crate) fn trace(message: &str) {
 /// May only be invoked by Windows with the WH_CALLWNDPROC callback ABI.
 #[no_mangle]
 pub unsafe extern "system" fn RustTapHook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let first_callback = code >= 0
-        && STARTED.with(|started| {
-            if started.get() {
-                false
-            } else {
-                started.set(true);
-                true
-            }
-        });
+    let thread = GetCurrentThreadId();
+    let first_callback = code >= 0 && mark_started(thread);
     if first_callback {
         let result = std::panic::catch_unwind(|| {
             let path = location(module()?)?;
@@ -134,6 +142,7 @@ pub unsafe extern "system" fn RustTapHook(code: i32, w: WPARAM, l: LPARAM) -> LR
                 .spawn(move || {
                     let result = crate::diagnostics::initialize_current_process(&path);
                     if let Err(hr) = result {
+                        clear_started(thread);
                         subscription_finished(Err(hr));
                     }
                 })
@@ -142,7 +151,7 @@ pub unsafe extern "system" fn RustTapHook(code: i32, w: WPARAM, l: LPARAM) -> LR
         })
         .unwrap_or(Err(E_FAIL));
         if let Err(hr) = result {
-            STARTED.with(|started| started.set(false));
+            clear_started(thread);
             subscription_finished(Err(hr));
         }
     }
@@ -218,7 +227,10 @@ pub unsafe extern "system" fn InjectExplorerTAP(
             if SendNotifyMessageW(window, WM_NULL, 0, 0) == 0 {
                 return Err(last_error());
             }
-            if WaitForSingleObject(ready.0, 35_000) != 0 {
+            // The diagnostics bootstrap continues asynchronously after this
+            // short wait. Returning promptly lets the controller keep the
+            // primary taskbar responsive and retry the secondary thread.
+            if WaitForSingleObject(ready.0, 2_000) != 0 {
                 return Err(0x800705b4u32 as i32);
             }
         }

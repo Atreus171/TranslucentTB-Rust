@@ -11,7 +11,7 @@ use windows_sys::Win32::{
 // This prevents a new controller from sending requests to an older DLL that
 // is still mapped inside Explorer.
 pub(crate) const SERVER_CLASS: &str =
-    concat!("TranslucentRust.TAP.", env!("CARGO_PKG_VERSION"), ".2");
+    concat!("TranslucentRust.TAP.", env!("CARGO_PKG_VERSION"), ".3");
 pub(crate) const MAGIC: usize = 0x54544252;
 pub(crate) const SET: u32 = 1;
 pub(crate) const BLUR: u32 = 2;

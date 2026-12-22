@@ -228,12 +228,17 @@ impl Backend {
                 }
             }
             // Each taskbar may run on a different Explorer UI thread. The
-            // Rust TAP transport has one diagnostics server per thread, so
-            // bootstrap every secondary taskbar before sending its request.
-            for &taskbar in taskbars.iter().skip(1) {
+            // Rust TAP transport has one diagnostics server per thread.
+            // Secondary bootstrap is best effort: it must never prevent the
+            // primary taskbar from being applied while Explorer is starting.
+            let mut secondary_ready = vec![true; taskbars.len()];
+            for (index, &taskbar) in taskbars.iter().enumerate().skip(1) {
                 let mut secondary = ptr::null_mut();
                 let hr = (self.inject)(taskbar, &IID, &mut secondary);
-                check(hr, "Initialize secondary XAML Diagnostics")?;
+                if hr < 0 || secondary.is_null() {
+                    secondary_ready[index] = false;
+                    continue;
+                }
                 if !secondary.is_null() {
                     ((*(*secondary.cast::<Service>()).vtable).release)(secondary.cast());
                 }
@@ -241,7 +246,11 @@ impl Backend {
             let vt = &*(*self.service).vtable;
             self.applied
                 .retain(|handle, _| taskbars.iter().any(|&hwnd| hwnd as isize == *handle));
-            for (&hwnd, appearance) in taskbars.iter().zip(appearances) {
+            for (index, (&hwnd, appearance)) in taskbars.iter().zip(appearances).enumerate() {
+                if !secondary_ready[index] {
+                    self.applied.remove(&(hwnd as isize));
+                    continue;
+                }
                 let now = Instant::now();
                 if let Some(previous) = self.applied.get(&(hwnd as isize)) {
                     if !previous.needs_update(appearance, now) {
@@ -252,13 +261,24 @@ impl Backend {
                 let color = appearance.abgr()?;
                 let hr = set_appearance(self.service, hwnd, appearance, color);
                 if let Err(e) = check(hr, "Set XAML brush") {
-                    self.disconnect();
-                    return Err(e);
+                    self.applied.remove(&(hwnd as isize));
+                    if index == 0 {
+                        self.disconnect();
+                        return Err(e);
+                    }
+                    continue;
                 }
-                check(
+                if let Err(e) = check(
                     (vt.border)(self.service, hwnd, appearance.show_line as i32),
                     "Set XAML border",
-                )?;
+                ) {
+                    self.applied.remove(&(hwnd as isize));
+                    if index == 0 {
+                        self.disconnect();
+                        return Err(e);
+                    }
+                    continue;
+                }
                 // Changing XAML Fill alone doesn't repaint the host HWND.
                 // The native WM_PAINT subclass clears its backing pixels to
                 // alpha zero; schedule that paint on EVERY monitor, without
