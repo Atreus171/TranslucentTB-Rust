@@ -29,22 +29,55 @@ use windows_sys::Win32::{
 };
 fn message(language: Language, text: &str, error: bool) {
     let _ = language;
+    if error {
+        let details = explain_error(text);
+        log(&details);
+        if runtime::Runtime::notify("Translucent Rust", &details, true) {
+            return;
+        }
+        unsafe {
+            MessageBoxW(
+                ptr::null_mut(),
+                windows::wide(&details).as_ptr(),
+                windows::wide("Translucent Rust").as_ptr(),
+                MB_OK | MB_ICONERROR,
+            );
+        }
+        return;
+    }
     unsafe {
         MessageBoxW(
             ptr::null_mut(),
             windows::wide(text).as_ptr(),
             windows::wide("Translucent Rust").as_ptr(),
-            MB_OK
-                | if error {
-                    MB_ICONERROR
-                } else {
-                    MB_ICONINFORMATION
-                },
+            MB_OK | MB_ICONINFORMATION,
         );
     }
 }
+fn explain_error(text: &str) -> String {
+    let explanation = text
+        .split("0x")
+        .nth(1)
+        .and_then(|value| u32::from_str_radix(&value[..value.len().min(8)], 16).ok())
+        .map(|code| match code {
+            0x8000000A => "E_PENDING — a operação ainda não está pronta",
+            0x80070057 => "E_INVALIDARG — argumento inválido",
+            0x800705B4 => "WAIT_TIMEOUT — tempo limite excedido",
+            0x80004005 => "E_FAIL — falha não especificada",
+            0x80004001 => "E_NOTIMPL — operação não implementada",
+            0x80040111 => "CLASS_E_CLASSNOTAVAILABLE — classe TAP indisponível",
+            0x800401E3 => "MK_E_NOOBJECT — objeto TAP não encontrado",
+            0x80070005 => "E_ACCESSDENIED — acesso negado",
+            0x8001010E => "RPC_E_WRONG_THREAD — chamada na thread errada",
+            _ => "HRESULT não mapeado — consulte o código hexadecimal",
+        });
+    match explanation {
+        Some(explanation) if !text.contains(explanation) => format!("{text}\n{explanation}"),
+        _ => text.to_owned(),
+    }
+}
 fn log(text: &str) {
-    let path = config::path("diagnostics.log");
+    let path = config::diagnostics_path();
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
@@ -158,7 +191,11 @@ impl App {
                 changed = false;
             }
             Action::Diagnostics => {
-                open_file("diagnostics.log")?;
+                let path = config::diagnostics_path();
+                std::process::Command::new("explorer.exe")
+                    .arg(path)
+                    .spawn()
+                    .map_err(|e| e.to_string())?;
                 changed = false;
             }
             Action::Updates => {
@@ -584,7 +621,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::is_transient_native_error;
+    use super::{explain_error, is_transient_native_error};
 
     #[test]
     fn xaml_startup_errors_are_retried_without_a_fatal_dialog() {
@@ -598,5 +635,10 @@ mod tests {
         assert!(!is_transient_native_error(
             "Set XAML border: HRESULT 0x80004005"
         ));
+    }
+    #[test]
+    fn error_details_include_hresult_meaning() {
+        assert!(explain_error("Set XAML brush: HRESULT 0x8000000A").contains("E_PENDING"));
+        assert!(explain_error("Set XAML brush: HRESULT 0x80070057").contains("E_INVALIDARG"));
     }
 }

@@ -24,7 +24,8 @@ use windows_sys::Win32::{
     UI::{
         Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK},
         Shell::{
-            Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
+            Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_ERROR, NIIF_INFO,
+            NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
         },
         WindowsAndMessaging::*,
     },
@@ -391,6 +392,30 @@ impl Runtime {
     pub fn readd_tray(&self) {
         unsafe {
             Shell_NotifyIconW(NIM_ADD, &self.tray);
+        }
+    }
+    pub fn notify(title: &str, text: &str, error: bool) -> bool {
+        let hwnd = WINDOW.load(Ordering::Relaxed) as HWND;
+        if hwnd.is_null() {
+            return false;
+        }
+        unsafe {
+            let mut data: NOTIFYICONDATAW = std::mem::zeroed();
+            data.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+            data.hWnd = hwnd;
+            data.uID = 1;
+            data.uFlags = NIF_INFO;
+            data.dwInfoFlags = if error { NIIF_ERROR } else { NIIF_INFO };
+            let title = crate::windows::wide(title);
+            let text = crate::windows::wide(text);
+            let title_len = title
+                .len()
+                .saturating_sub(1)
+                .min(data.szInfoTitle.len() - 1);
+            let text_len = text.len().saturating_sub(1).min(data.szInfo.len() - 1);
+            data.szInfoTitle[..title_len].copy_from_slice(&title[..title_len]);
+            data.szInfo[..text_len].copy_from_slice(&text[..text_len]);
+            Shell_NotifyIconW(NIM_MODIFY, &data) != 0
         }
     }
     pub fn retry_in(&self, ms: u32) {

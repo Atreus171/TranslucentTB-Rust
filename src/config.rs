@@ -174,6 +174,12 @@ pub fn path(name: &str) -> PathBuf {
         .unwrap_or_else(std::env::temp_dir);
     root.join("TranslucentRust").join(name)
 }
+pub fn diagnostics_path() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(|parent| parent.join("diagnostics.log")))
+        .unwrap_or_else(|| path("diagnostics.log"))
+}
 pub fn stamp() -> Option<(std::time::SystemTime, u64)> {
     let metadata = std::fs::metadata(path("settings.json")).ok()?;
     Some((metadata.modified().ok()?, metadata.len()))

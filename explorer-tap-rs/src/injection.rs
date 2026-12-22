@@ -210,6 +210,11 @@ pub unsafe extern "system" fn InjectExplorerTAP(
     std::panic::catch_unwind(|| {
         let (pid, thread) = explorer_thread(window)?;
         if !transport::has_server_for_thread(pid, thread) {
+            // The diagnostics window can disappear when Explorer rebuilds a
+            // XAML tree while the Explorer process and thread remain alive.
+            // Do not let the old successful bootstrap marker suppress the
+            // replacement bootstrap forever.
+            clear_started(thread);
             let ready = event(pid)?;
             let hook = SetWindowsHookExW(WH_CALLWNDPROC, Some(RustTapHook), module()?, thread);
             if hook.is_null() {
