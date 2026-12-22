@@ -30,11 +30,10 @@ use windows_sys::Win32::{
 fn message(language: Language, text: &str, error: bool) {
     let _ = language;
     if error {
-        let details = explain_error(text);
-        log(&details);
-        if runtime::Runtime::notify("Translucent Rust", &details, true) {
+        if notify_error(text) {
             return;
         }
+        let details = explain_error(text);
         unsafe {
             MessageBoxW(
                 ptr::null_mut(),
@@ -53,6 +52,11 @@ fn message(language: Language, text: &str, error: bool) {
             MB_OK | MB_ICONINFORMATION,
         );
     }
+}
+fn notify_error(text: &str) -> bool {
+    let details = explain_error(text);
+    log(&details);
+    runtime::Runtime::notify("Translucent Rust", &details, true)
 }
 fn explain_error(text: &str) -> String {
     let explanation = text
@@ -110,7 +114,6 @@ struct App {
     preview: bool,
     language: Language,
     last_error: String,
-    warned: bool,
     connection_failures: u32,
     refreshes: u64,
     settings_stamp: Option<(std::time::SystemTime, u64)>,
@@ -360,14 +363,13 @@ impl App {
                 }
                 self.last_error.clear();
                 self.connection_failures = 0;
-                self.warned = false;
                 if let Some(ms) = backend.next_retry_ms() {
                     self.native.retry_in(ms);
                 }
             }
             Err(e) => {
-                if self.last_error != e {
-                    log(&e);
+                let new_error = self.last_error != e;
+                if new_error {
                     self.last_error.clone_from(&e);
                 }
                 self.connection_failures = self.connection_failures.saturating_add(1);
@@ -376,13 +378,10 @@ impl App {
                 // restart, or a newly-created secondary taskbar). Retry
                 // instead of showing a fatal dialog for this transient state.
                 let transient = is_transient_native_error(&e);
-                if !self.warned && !transient {
-                    self.warned = true;
-                    message(
-                        self.language,
-                        &format!("{}\n\n{e}", self.language.text(Text::NativeError)),
-                        true,
-                    );
+                if new_error && transient {
+                    notify_error(&e);
+                } else if new_error && !transient {
+                    notify_error(&format!("{}\n\n{e}", self.language.text(Text::NativeError)));
                 }
                 if self.connection_failures >= 3 {
                     // A service can remain alive while its XAML tree has
@@ -562,7 +561,6 @@ fn run() -> Result<(), String> {
         preview: preview.is_some() || language_override.is_some() || backend::experimental(),
         language,
         last_error: String::new(),
-        warned: false,
         connection_failures: 0,
         refreshes: 0,
         settings_stamp: config::stamp(),
