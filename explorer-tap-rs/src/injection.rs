@@ -4,11 +4,11 @@ use crate::{
     transport,
 };
 use std::{
+    cell::Cell,
     ffi::{c_void, OsString},
     os::windows::ffi::OsStringExt,
     path::PathBuf,
     ptr,
-    sync::atomic::{AtomicBool, Ordering},
 };
 use windows_sys::{
     core::GUID,
@@ -27,7 +27,11 @@ use windows_sys::{
         UI::WindowsAndMessaging::*,
     },
 };
-static STARTED: AtomicBool = AtomicBool::new(false);
+thread_local! {
+    // A separate XAML diagnostics server is required for each Explorer UI
+    // thread. A global flag incorrectly skipped bootstrap for secondary bars.
+    static STARTED: Cell<bool> = const { Cell::new(false) };
+}
 struct Handle(HANDLE);
 impl Drop for Handle {
     fn drop(&mut self) {
@@ -113,7 +117,16 @@ pub(crate) fn trace(message: &str) {
 /// May only be invoked by Windows with the WH_CALLWNDPROC callback ABI.
 #[no_mangle]
 pub unsafe extern "system" fn RustTapHook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
-    if code >= 0 && !STARTED.swap(true, Ordering::AcqRel) {
+    let first_callback = code >= 0
+        && STARTED.with(|started| {
+            if started.get() {
+                false
+            } else {
+                started.set(true);
+                true
+            }
+        });
+    if first_callback {
         let result = std::panic::catch_unwind(|| {
             let path = location(module()?)?;
             std::thread::Builder::new()
@@ -129,7 +142,7 @@ pub unsafe extern "system" fn RustTapHook(code: i32, w: WPARAM, l: LPARAM) -> LR
         })
         .unwrap_or(Err(E_FAIL));
         if let Err(hr) = result {
-            STARTED.store(false, Ordering::Release);
+            STARTED.with(|started| started.set(false));
             subscription_finished(Err(hr));
         }
     }
@@ -187,7 +200,7 @@ pub unsafe extern "system" fn InjectExplorerTAP(
     }
     std::panic::catch_unwind(|| {
         let (pid, thread) = explorer_thread(window)?;
-        if transport::servers(pid).is_empty() {
+        if !transport::has_server_for_thread(pid, thread) {
             let ready = event(pid)?;
             let hook = SetWindowsHookExW(WH_CALLWNDPROC, Some(RustTapHook), module()?, thread);
             if hook.is_null() {

@@ -227,6 +227,17 @@ impl Backend {
                     return Err(error);
                 }
             }
+            // Each taskbar may run on a different Explorer UI thread. The
+            // Rust TAP transport has one diagnostics server per thread, so
+            // bootstrap every secondary taskbar before sending its request.
+            for &taskbar in taskbars.iter().skip(1) {
+                let mut secondary = ptr::null_mut();
+                let hr = (self.inject)(taskbar, &IID, &mut secondary);
+                check(hr, "Initialize secondary XAML Diagnostics")?;
+                if !secondary.is_null() {
+                    ((*(*secondary.cast::<Service>()).vtable).release)(secondary.cast());
+                }
+            }
             let vt = &*(*self.service).vtable;
             self.applied
                 .retain(|handle, _| taskbars.iter().any(|&hwnd| hwnd as isize == *handle));

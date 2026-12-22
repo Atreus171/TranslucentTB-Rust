@@ -75,6 +75,11 @@ pub(crate) fn servers(pid: u32) -> Vec<HWND> {
     }
     search.windows
 }
+pub(crate) fn has_server_for_thread(pid: u32, thread: u32) -> bool {
+    servers(pid)
+        .into_iter()
+        .any(|window| unsafe { GetWindowThreadProcessId(window, ptr::null_mut()) == thread })
+}
 pub(crate) fn send(window: HWND, request: &Request) -> Result<(), i32> {
     let data = COPYDATASTRUCT {
         dwData: MAGIC,
