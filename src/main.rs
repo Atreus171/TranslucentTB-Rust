@@ -18,7 +18,10 @@ use menu::Action;
 use std::{fs::OpenOptions, io::Write, ptr};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND},
-    System::{LibraryLoader::GetModuleHandleW, Threading::CreateMutexW},
+    System::{
+        LibraryLoader::GetModuleHandleW,
+        Threading::{CreateMutexW, OpenMutexW},
+    },
     UI::WindowsAndMessaging::{
         FindWindowW, LoadImageW, MessageBoxW, PostMessageW, IMAGE_ICON, LR_SHARED, MB_ICONERROR,
         MB_ICONINFORMATION, MB_OK, WM_CLOSE,
@@ -193,6 +196,10 @@ impl App {
                 }
                 runtime::request(runtime::TOPOLOGY | runtime::STATE);
             }
+            Action::Restart => {
+                system::restart()?;
+                return Ok(false);
+            }
             Action::About => {
                 about::show(self.native.hwnd, self.language)?;
                 log(&format!("Controller refresh count: {}", self.refreshes));
@@ -305,7 +312,10 @@ impl App {
                 }
             }
         }
-        let backend = self.backend.as_mut().expect("backend initialized");
+        let Some(backend) = self.backend.as_mut() else {
+            self.native.retry_in(250);
+            return;
+        };
         match backend.apply(&self.bars, &appearances) {
             Ok(()) => {
                 if !self.last_error.is_empty() {
@@ -337,7 +347,16 @@ impl App {
                         true,
                     );
                 }
-                self.native.retry_in(if transient { 500 } else { 1_000 });
+                if self.connection_failures >= 3 {
+                    // A service can remain alive while its XAML tree has
+                    // already been replaced. Recreate the TAP connection
+                    // instead of retrying the stale proxy forever.
+                    backend.resync();
+                    self.connection_failures = 0;
+                    self.native.retry_in(250);
+                } else {
+                    self.native.retry_in(if transient { 500 } else { 1_000 });
+                }
             }
         }
     }
@@ -363,6 +382,24 @@ fn open_file(name: &str) -> Result<(), String> {
 }
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--restart") {
+        for _ in 0..50 {
+            let old = unsafe {
+                OpenMutexW(
+                    0x0010_0000,
+                    0,
+                    windows::wide("Local\\TranslucentRust-XAML").as_ptr(),
+                )
+            };
+            if old.is_null() {
+                break;
+            }
+            unsafe {
+                CloseHandle(old);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
     if args.iter().any(|a| a == "--relaunch-unelevated") {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         return system::launch_unelevated(&exe);

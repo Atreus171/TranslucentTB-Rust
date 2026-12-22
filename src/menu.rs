@@ -17,6 +17,7 @@ pub enum Action {
     Language(Language),
     Edit,
     Reload,
+    Restart,
     Diagnostics,
     Updates,
     About,
@@ -157,6 +158,7 @@ impl Menu {
         for (text, action) in [
             (Text::Edit, Action::Edit),
             (Text::Reload, Action::Reload),
+            (Text::Restart, Action::Restart),
             (Text::Diagnostics, Action::Diagnostics),
             (Text::Updates, Action::Updates),
             (Text::About, Action::About),

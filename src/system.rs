@@ -227,6 +227,16 @@ pub enum UpdateResult {
     Started(String),
 }
 
+pub fn restart() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    Command::new(exe)
+        .arg("--restart")
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Could not restart application: {e}"))
+}
+
 fn version(value: &str) -> Option<(u32, u32, u32)> {
     let value = value.trim();
     let value = value.strip_prefix('v').unwrap_or(value);
