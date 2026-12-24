@@ -20,7 +20,7 @@ use windows_sys::Win32::{
     Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND},
     System::{
         LibraryLoader::GetModuleHandleW,
-        Threading::{CreateMutexW, OpenMutexW},
+        Threading::{CreateMutexW, OpenMutexW, WaitForSingleObject},
     },
     UI::WindowsAndMessaging::{
         FindWindowW, LoadImageW, MessageBoxW, PostMessageW, IMAGE_ICON, LR_SHARED, MB_ICONERROR,
@@ -194,11 +194,7 @@ impl App {
                 changed = false;
             }
             Action::Diagnostics => {
-                let path = config::diagnostics_path();
-                std::process::Command::new("explorer.exe")
-                    .arg(path)
-                    .spawn()
-                    .map_err(|e| e.to_string())?;
+                open_diagnostics()?;
                 changed = false;
             }
             Action::Updates => {
@@ -416,24 +412,33 @@ fn open_file(name: &str) -> Result<(), String> {
         .map(|_| ())
         .map_err(|e| e.to_string())
 }
+fn open_diagnostics() -> Result<(), String> {
+    std::process::Command::new("notepad.exe")
+        .arg(config::diagnostics_path())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--restart") {
-        for _ in 0..50 {
-            let old = unsafe {
-                OpenMutexW(
-                    0x0010_0000,
-                    0,
-                    windows::wide("Local\\TranslucentRust-XAML").as_ptr(),
-                )
-            };
-            if old.is_null() {
-                break;
-            }
+        let old = unsafe {
+            OpenMutexW(
+                0x0010_0000,
+                0,
+                windows::wide("Local\\TranslucentRust-XAML").as_ptr(),
+            )
+        };
+        if !old.is_null() {
+            let result = unsafe { WaitForSingleObject(old, 10_000) };
             unsafe {
                 CloseHandle(old);
             }
-            std::thread::sleep(std::time::Duration::from_millis(100));
+            if result != 0 && result != 0x80 {
+                return Err(format!(
+                    "Não foi possível aguardar a instância anterior (código {result})"
+                ));
+            }
         }
     }
     if args.iter().any(|a| a == "--relaunch-unelevated") {
